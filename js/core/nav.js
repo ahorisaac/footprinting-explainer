@@ -20,7 +20,7 @@ const NAV = [
     label: "Infrastructure-Based",
     icon: "i-globe",
     items: [
-      { label: "Domain Information" },
+      { label: "Domain Information", href: "pages/domain-information.html" },
       { label: "Cloud Resources" },
       { label: "Staff" },
     ],
@@ -66,7 +66,6 @@ const NAV = [
   },
 ];
 
-/* Links work from the root and from /pages/. */
 const inPages = location.pathname.includes("/pages/");
 const hrefFor = (h) =>
   inPages ? (h.startsWith("pages/") ? "./" + h.slice(6) : "../" + h) : "./" + h;
