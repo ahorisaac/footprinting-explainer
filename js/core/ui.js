@@ -1,11 +1,14 @@
 /* Shared UI: glossary tooltips, toast, topbar actions, scroll reveals. */
 import { audio } from "./audio.js";
 
-/* Simple-word glossary for hard terms. */
 const GLOSSARY = {
   enumeration: [
     "Enumeration",
     "Carefully listing what a target exposes — one clue at a time.",
+  ],
+  methodology: [
+    "Methodology",
+    "A fixed order of work, so you never skip a clue or guess.",
   ],
   scope: [
     "Scope",
@@ -44,7 +47,53 @@ const GLOSSARY = {
     "whois",
     "A public registry lookup: who owns a domain and where it points.",
   ],
-  port: ["Port", "A numbered door where a service listens. 443 = HTTPS."],
+  dig: ["dig", "Ask DNS a direct question: what IP does this name point to?"],
+  nmap: [
+    "nmap",
+    "The classic port scanner: which doors exist, and what answers behind them.",
+  ],
+  port: [
+    "Port",
+    "A numbered door where a service listens. 80 = HTTP, 443 = HTTPS.",
+  ],
+  banner: [
+    "Service banner",
+    "The name and version a service announces. Tells you what to research next.",
+  ],
+  gateway: [
+    "Gateway",
+    "The edge device between the internet and the internal network.",
+  ],
+  segmentation: [
+    "Segmentation",
+    "Splitting a network into zones so one breach doesn\u2019t reach everything.",
+  ],
+  foothold: [
+    "Foothold",
+    "Your first working access inside a target. Enumeration then flips to inside-out.",
+  ],
+  shell: ["Shell", "A command prompt on someone else\u2019s machine."],
+  cron: [
+    "cron",
+    "Linux scheduler. Its jobs reveal hidden hosts, backups and dependencies.",
+  ],
+  sudo: ["sudo", "Run one command as another user — usually root."],
+  root: [
+    "root",
+    "The all-powerful Linux account. Reaching it is usually the end of the test.",
+  ],
+  kernel: [
+    "Kernel",
+    "The core of the OS. Its version tells you which patches are missing.",
+  ],
+  leastpriv: [
+    "Least privilege",
+    "Give each account only what it needs. One lazy sudo rule breaks it.",
+  ],
+  asn: [
+    "ASN",
+    "The network block ID an organisation owns. Reveals whole IP ranges.",
+  ],
 };
 
 let tipEl,
@@ -82,12 +131,12 @@ function showTip(target) {
   tipEl.classList.add("show");
   const r = target.getBoundingClientRect(),
     t = tipEl.getBoundingClientRect();
-  let x = Math.min(
+  const x = Math.min(
     Math.max(8, r.left + r.width / 2 - t.width / 2),
     innerWidth - t.width - 8,
   );
   let y = r.top - t.height - 10;
-  if (y < 68) y = r.bottom + 10; // flip below near topbar
+  if (y < 68) y = r.bottom + 10;
   tipEl.style.left = x + "px";
   tipEl.style.top = y + "px";
 }
@@ -114,7 +163,6 @@ export function initTooltips() {
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("click", (e) => {
-    // tap support
     const t = e.target.closest("[data-term]");
     if (t) {
       e.preventDefault();
@@ -128,7 +176,6 @@ export function initTooltips() {
   });
 }
 
-/* Scroll reveals at 12% visibility. */
 export function initReveal() {
   const els = document.querySelectorAll(".reveal");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -149,7 +196,6 @@ export function initReveal() {
   els.forEach((el) => io.observe(el));
 }
 
-/* Topbar: sound, fullscreen (right after sound), mobile nav. */
 export function initTopbar() {
   const soundBtn = document.getElementById("sound-toggle");
   const soundLbl = document.getElementById("sound-label");
@@ -190,14 +236,14 @@ export function initTopbar() {
   });
   document.addEventListener("fullscreenchange", paintFs);
 
-  const open = document.getElementById("sb-open"),
-    scrim = document.getElementById("scrim");
-  open.addEventListener("click", () => document.body.classList.add("nav-open"));
-  scrim.addEventListener("click", () =>
-    document.body.classList.remove("nav-open"),
-  );
-
-  /* Unlock audio on the first user gesture (browser rule). */
+  document
+    .getElementById("sb-open")
+    .addEventListener("click", () => document.body.classList.add("nav-open"));
+  document
+    .getElementById("scrim")
+    .addEventListener("click", () =>
+      document.body.classList.remove("nav-open"),
+    );
   document.addEventListener("pointerdown", () => audio.unlock(), {
     once: true,
   });
