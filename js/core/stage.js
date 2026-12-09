@@ -1,6 +1,7 @@
-/* Live Blueprint v2 — Three.js stage + graceful SVG fallback.
+/* Live Blueprint v3 — Three.js stage + graceful SVG fallback.
+   Scenes: edge (01) · tower (02) · domain (03).
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
-   Drift = ambient life (default on). Orbit = camera spin (default off). */
+   Drift = ambient life (on). Orbit = camera spin (off). */
 
 const C = {
   blue: 0x2d7dff,
@@ -8,6 +9,7 @@ const C = {
   violet: 0x9d7bff,
   mint: 0x46f2a6,
   amber: 0xffc24d,
+  orange: 0xff8a3d,
   red: 0xff5470,
   ice: 0xe9f4ff,
   abyss: 0x04090f,
@@ -26,6 +28,15 @@ export const LAYERS = [
   { id: "L4", name: "PROCESSES", color: C.violet },
   { id: "L5", name: "PRIVILEGES", color: C.amber },
   { id: "L6", name: "OS SETUP", color: C.ice },
+];
+
+export const LEAVES = [
+  { id: "www", color: C.cyan, type: "A" },
+  { id: "mail", color: C.mint, type: "MX" },
+  { id: "vpn", color: C.blue, type: "A" },
+  { id: "dev", color: C.amber, type: "A" },
+  { id: "staging", color: C.violet, type: "CNAME" },
+  { id: "backup", color: C.orange, type: "A" },
 ];
 
 const SCENES = {
@@ -89,6 +100,67 @@ const SCENES = {
       })),
     ],
   },
+  domain: {
+    cam: [0, 7.0, 18.2],
+    tgt: [1.0, 3.8, 0],
+    anchors: {
+      pent: [-7.6, 1.35, 2.2],
+      resolver: [-3.6, 2.4, 0.4],
+      registry: [-4.4, 6.4, -4.6],
+      ctlog: [-0.4, 7.4, -5.0],
+      ns: [7.6, 1.5, 1.8],
+      root: [4.2, 3.4, -0.6],
+      www: [1.95, 4.7, -0.2],
+      mail: [2.9, 5.65, -0.9],
+      vpn: [4.2, 6.0, -0.4],
+      dev: [5.5, 5.65, -1.0],
+      staging: [6.45, 4.7, -0.3],
+      backup: [6.8, 3.4, -0.8],
+    },
+    labels: [
+      {
+        id: "pent",
+        p: [-7.6, 3.1, 2.2],
+        t: "PENTESTER · 203.0.113.99",
+        c: C.cyan,
+      },
+      {
+        id: "resolver",
+        p: [-3.6, 3.4, 0.4],
+        t: "RESOLVER · 198.51.100.53",
+        c: C.cyan,
+      },
+      {
+        id: "registry",
+        p: [-4.4, 7.8, -4.6],
+        t: "REGISTRY · WHOIS",
+        c: C.violet,
+      },
+      { id: "ctlog", p: [-0.4, 8.6, -5.0], t: "crt.sh · CERT LOGS", c: C.ice },
+      { id: "ns", p: [7.6, 3.1, 1.8], t: "ns1 · AUTHORITATIVE", c: C.mint },
+      { id: "root", p: [4.2, 2.5, -0.6], t: "acme-corp.example", c: C.cyan },
+      ...LEAVES.map((L) => ({
+        id: L.id,
+        leaf: true,
+        c: L.color,
+        p: [
+          SCENES_DOMAIN_LEAF[L.id][0],
+          SCENES_DOMAIN_LEAF[L.id][1] + 0.62,
+          SCENES_DOMAIN_LEAF[L.id][2],
+        ],
+        t: L.id,
+      })),
+    ],
+  },
+};
+/* leaf anchor table (kept beside the scene for label offsets) */
+const SCENES_DOMAIN_LEAF = {
+  www: [1.95, 4.7, -0.2],
+  mail: [2.9, 5.65, -0.9],
+  vpn: [4.2, 6.0, -0.4],
+  dev: [5.5, 5.65, -1.0],
+  staging: [6.45, 4.7, -0.3],
+  backup: [6.8, 3.4, -0.8],
 };
 
 /* lifted cubic routes */
@@ -105,6 +177,26 @@ function ctrl(from, to, A) {
       [p0[0] + 3, p0[1] + 1.6, p0[2] - 0.3],
       [p3[0] - 1.6, p3[1] + 0.8, p3[2] + 0.3],
     ];
+  if (to === "resolver")
+    return [
+      [p0[0] + 2.2, p0[1] + 1.3, p0[2] - 0.6],
+      [p3[0] - 1.6, p3[1] + 0.9, p3[2] + 0.4],
+    ];
+  if (to === "registry" || to === "ctlog")
+    return [
+      [p0[0] - 0.6, p0[1] + 3.6, p0[2] - 1.8],
+      [p3[0] - 1.4, p3[1] + 1.2, p3[2] + 1.9],
+    ];
+  if (from === "resolver" && to === "ns")
+    return [
+      [p0[0] + 3, p0[1] + 1.5, p0[2] + 0.2],
+      [p3[0] - 2.6, p3[1] + 1.7, p3[2] - 0.2],
+    ];
+  if (to === "ns")
+    return [
+      [p0[0] + 4, p0[1] + 1.7, p0[2] - 0.4],
+      [p3[0] - 3, p3[1] + 1.3, p3[2] + 0.2],
+    ];
   if (to[0] === "L") {
     const i = +to[1] - 1;
     if (i <= 2)
@@ -115,7 +207,7 @@ function ctrl(from, to, A) {
     return [
       [p0[0] + 3.2, p0[1] + 0.8, p0[2] - 0.8],
       [p3[0] - 3.4, p3[1] - 0.6, p3[2] + 0.6],
-    ]; // inside the shell
+    ];
   }
   return [
     [p0[0] + 3, p0[1] + 2.2, p0[2]],
@@ -132,10 +224,10 @@ function route(ev, A) {
       [0, 1, 0],
       [0, 0, 0],
     ];
-  const m =
-    ev.from === "pent"
-      ? ctrl(ev.from, ev.to, A)
-      : ctrl(ev.to, ev.from, A).slice().reverse();
+  const forward = ev.from === "pent" || ev.from === "resolver";
+  const m = forward
+    ? ctrl(ev.from, ev.to, A)
+    : ctrl(ev.to, ev.from, A).slice().reverse();
   return [p0, m[0], m[1], p3];
 }
 function bez(p, t) {
@@ -197,6 +289,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     A = S.anchors;
   const revealAt = opts.revealAt || [];
   const shellAt = opts.shellAt ?? null;
+  const rootAt = opts.rootAt ?? null;
+  const leafAt = opts.leafAt || {};
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -228,7 +322,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   controls.addEventListener("start", () => (interacting = true));
   controls.addEventListener("end", () => (interacting = false));
 
-  /* --- lighting: blue key, cyan rim, violet fill --- */
   const hemi = new THREE.HemisphereLight(0x3d5c86, 0x081521, 0.95);
   scene.add(hemi);
   const key = new THREE.DirectionalLight(C.blue, 1.9);
@@ -242,8 +335,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   scene.add(fill);
   const LIGHT0 = { hemi: 0.95, key: 1.9, rim: 2.1, fill: 1.0 };
 
-  /* --- shared resources --- */
-  const solidMats = [];
+  const solidMats = [],
+    glowMats = [];
   const blueprint = () => {
     const m = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -269,7 +362,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     g.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(cv);
   })();
-  const glowMats = [];
   const edges = (mesh, color = 0x7fe9ff, op = 0.55) => {
     const l = new THREE.LineSegments(
       new THREE.EdgesGeometry(mesh.geometry),
@@ -309,9 +401,25 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(m);
     return m;
   };
+  const sprite = (color, scale, op = 0.85) => {
+    const m = new THREE.SpriteMaterial({
+      map: glowTex,
+      color,
+      transparent: true,
+      opacity: op,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    glowMats.push({ m, base: op });
+    const s = new THREE.Sprite(m);
+    s.scale.setScalar(scale);
+    s.visible = false;
+    scene.add(s);
+    return s;
+  };
 
-  /* --- environment: backdrop, floor, grid, dust --- */
-  const backdrop = (() => {
+  /* environment */
+  (() => {
     const cv = document.createElement("canvas");
     cv.width = 8;
     cv.height = 256;
@@ -331,7 +439,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     m.position.set(0, 10, -18);
     scene.add(m);
-    return m;
   })();
   const floor = new THREE.Mesh(
     new THREE.CircleGeometry(18, 72),
@@ -377,7 +484,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     dust.push(p);
   });
 
-  /* --- pentester workstation: desk, figure, laptop, KEYBOARD --- */
+  /* pentester workstation with a real keyboard */
   const screenTex = (() => {
     const cv = document.createElement("canvas");
     cv.width = 256;
@@ -394,12 +501,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ nmap -sV 203.0.113.10", "#2CE8D5"],
-      ["80/tcp  open  http", "#46F2A6"],
-      ["443/tcp open  nginx 1.18", "#46F2A6"],
-      ["8443    filtered", "#FFC24D"],
-      ["➜ sudo -l", "#2CE8D5"],
-      ["(root) NOPASSWD: tar", "#FFC24D"],
+      ["➜ whois acme-corp.example", "#2CE8D5"],
+      ["NS: ns1.acme-corp.example", "#46F2A6"],
+      ["➜ dig +short MX", "#2CE8D5"],
+      ["10 mail.acme-corp.example", "#46F2A6"],
+      ["➜ dig AXFR @ns1", "#2CE8D5"],
+      ["; Transfer failed. REFUSED", "#FFC24D"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -436,7 +543,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.add(leg);
     });
 
-    /* laptop base + real key grid + trackpad */
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(1.6, 0.08, 1.05),
       blueprint(),
@@ -461,18 +567,18 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     const dummy = new THREE.Object3D(),
       keyPos = [];
-    const dim = new THREE.Color(0x2a4a66),
-      hot = new THREE.Color(C.cyan);
+    const dimC = new THREE.Color(0x2a4a66),
+      hotC = new THREE.Color(C.cyan);
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
-        const i = r * COLS + c;
-        const x = (c - (COLS - 1) / 2) * 0.098,
+        const i = r * COLS + c,
+          x = (c - (COLS - 1) / 2) * 0.098,
           z = -0.52 + r * 0.098;
         keyPos.push([x, z]);
         dummy.position.set(x, 0.775, z);
         dummy.updateMatrix();
         keys.setMatrixAt(i, dummy.matrix);
-        keys.setColorAt(i, dim);
+        keys.setColorAt(i, dimC);
       }
     keys.instanceMatrix.needsUpdate = true;
     keys.instanceColor.needsUpdate = true;
@@ -496,7 +602,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     pad.position.set(0, 0.767, 0.22);
     g.add(pad);
 
-    /* screen */
     const lid = new THREE.Mesh(
       new THREE.BoxGeometry(1.6, 1.02, 0.07),
       blueprint(),
@@ -511,22 +616,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     face.position.z = 0.041;
     lid.add(face);
-    const spill = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTex,
-        color: C.cyan,
-        transparent: true,
-        opacity: 0.4,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    glowMats.push({ m: spill.material, base: 0.4 });
+    const spill = sprite(C.cyan, 2.4, 0.4);
+    spill.visible = true;
     spill.scale.set(2.6, 2.0, 1);
     spill.position.set(0, 1.3, -0.4);
     g.add(spill);
 
-    /* hooded figure, seen from behind */
     const cloth = new THREE.MeshStandardMaterial({
       color: 0x0e2233,
       roughness: 0.85,
@@ -569,7 +664,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     limb([-0.34, 1.5, 0.9], [-0.42, 0.82, -0.1], 0.095);
     limb([0.34, 1.5, 0.9], [0.42, 0.82, -0.1], 0.095);
 
-    /* desk props */
     const mouse = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 14, 10),
       blueprint(),
@@ -588,13 +682,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(g);
     disc(anchor[0], anchor[2], C.cyan, 4.2, 0.3);
     ring(anchor[0], 0.03, anchor[2], 1.9, C.cyan);
-    return { group: g, keys, keyPos, dummy, dim, hot, keyMat, spill };
+    return { group: g, keys, keyPos, dim: dimC, hot: hotC, keyMat, spill };
   }
-  const ws = buildWorkstation(A.pent, sceneName === "tower" ? 0.42 : 0.5);
+  const ws = buildWorkstation(A.pent, sceneName === "edge" ? 0.5 : 0.42);
 
-  /* --- public records --- */
+  /* public records / registry vault */
+  const recPos = A.rec || A.registry;
   const rec = new THREE.Group();
-  rec.position.set(...[A.rec[0], A.rec[1], A.rec[2]]);
+  rec.position.set(recPos[0], recPos[1], recPos[2]);
   const recMat = new THREE.MeshStandardMaterial({
     color: C.panel,
     roughness: 0.45,
@@ -625,56 +720,60 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     rec.add(band);
   });
   scene.add(rec);
-  disc(A.rec[0], A.rec[2], C.violet, 3.2, 0.26);
-  const recBaseY = A.rec[1];
+  disc(recPos[0], recPos[2], C.violet, 3.2, 0.26);
+  const recBaseY = recPos[1];
 
-  /* --- firewall pane --- */
-  const fw = new THREE.Group();
-  fw.position.set(A.fw[0], 0, A.fw[2]);
-  fw.rotation.y = -1.35;
-  fw.rotation.z = 0.1;
-  const paneMat = new THREE.MeshStandardMaterial({
-    color: C.raise,
-    transparent: true,
-    opacity: 0.46,
-    emissive: C.cyan,
-    emissiveIntensity: 0.22,
-    roughness: 0.4,
-    metalness: 0.2,
-    side: THREE.DoubleSide,
-  });
+  /* firewall pane (edge + tower) */
+  let paneMat = null,
+    fw = null;
   const paneBase = new THREE.Color(C.raise),
     gateColor = new THREE.Color(C.mint);
-  const brickGeo = new THREE.BoxGeometry(0.58, 0.36, 0.14);
-  const fwY = A.fw[1];
-  for (let r = 0; r < 3; r++)
-    for (let c = 0; c < 4; c++) {
-      if (r === 1 && c === 2) continue; // the allow-gap
-      const b = new THREE.Mesh(brickGeo, paneMat);
-      b.position.set((c - 1.5) * 0.66, fwY + (r - 1) * 0.44, 0);
-      edges(b, 0x7fe9ff, 0.42);
-      fw.add(b);
-    }
-  scene.add(fw);
-  disc(A.fw[0], A.fw[2], C.amber, 2.8, 0.26);
+  if (A.fw) {
+    fw = new THREE.Group();
+    fw.position.set(A.fw[0], 0, A.fw[2]);
+    fw.rotation.y = -1.35;
+    fw.rotation.z = 0.1;
+    paneMat = new THREE.MeshStandardMaterial({
+      color: C.raise,
+      transparent: true,
+      opacity: 0.46,
+      emissive: C.cyan,
+      emissiveIntensity: 0.22,
+      roughness: 0.4,
+      metalness: 0.2,
+      side: THREE.DoubleSide,
+    });
+    const brickGeo = new THREE.BoxGeometry(0.58, 0.36, 0.14);
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 4; c++) {
+        if (r === 1 && c === 2) continue;
+        const b = new THREE.Mesh(brickGeo, paneMat);
+        b.position.set((c - 1.5) * 0.66, A.fw[1] + (r - 1) * 0.44, 0);
+        edges(b, 0x7fe9ff, 0.42);
+        fw.add(b);
+      }
+    scene.add(fw);
+    disc(A.fw[0], A.fw[2], C.amber, 2.8, 0.26);
+  }
 
-  /* --- scene-specific targets --- */
-  const nodes = {}; // id → { edge, mat, ring }
+  const nodes = {};
   let layers = [],
     spineFill = null,
     shellLine = null;
+  let rootNode = null,
+    leafNodes = [],
+    ctStack = null,
+    resolverNode = null;
 
-  if (sceneName === "edge") {
-    const web = new THREE.Group();
-    web.position.set(A.web[0], 0, A.web[2]);
-    const towerMat = blueprint();
-    const tower = new THREE.Mesh(
-      new THREE.BoxGeometry(1.4, 2.4, 1.2),
-      towerMat,
-    );
-    tower.position.y = 1.2;
-    const we = edges(tower, C.mint, 0.7);
-    web.add(tower);
+  /* --- server tower helper --- */
+  function serverTower(pos, color) {
+    const g = new THREE.Group();
+    g.position.set(pos[0], 0, pos[2]);
+    const mat = blueprint();
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 1.2), mat);
+    t.position.y = 1.2;
+    const e = edges(t, color, 0.7);
+    g.add(t);
     const leds = [];
     [0.65, 1.2, 1.75].forEach((y) => {
       const slot = new THREE.Mesh(
@@ -682,32 +781,34 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         new THREE.MeshBasicMaterial({ color: 0x2a5a7a }),
       );
       slot.position.set(0, y, 0.61);
-      web.add(slot);
+      g.add(slot);
       const led = new THREE.Mesh(
         new THREE.SphereGeometry(0.055, 12, 10),
         new THREE.MeshStandardMaterial({
-          color: C.mint,
-          emissive: C.mint,
+          color,
+          emissive: color,
           emissiveIntensity: 0.9,
         }),
       );
       led.position.set(0.5, y, 0.62);
-      web.add(led);
+      g.add(led);
       leds.push(led);
     });
-    scene.add(web);
-    disc(A.web[0], A.web[2], C.mint, 3.4, 0.32);
-    ring(A.web[0], 0.03, A.web[2], 1.3, C.mint);
-    nodes.web = { edge: we, mat: towerMat, leds };
+    scene.add(g);
+    disc(pos[0], pos[2], color, 3.4, 0.32);
+    ring(pos[0], 0.03, pos[2], 1.3, color);
+    return { group: g, edge: e, mat, leds };
+  }
 
-    const ghostMat = new THREE.MeshBasicMaterial({
-      color: C.raise,
-      transparent: true,
-      opacity: 0.12,
-    });
+  if (sceneName === "edge") {
+    nodes.web = serverTower(A.web, C.mint);
     const ghost = new THREE.Mesh(
       new THREE.BoxGeometry(1.2, 2.0, 1.1),
-      ghostMat,
+      new THREE.MeshBasicMaterial({
+        color: C.raise,
+        transparent: true,
+        opacity: 0.12,
+      }),
     );
     ghost.position.set(A.ghost[0], 1.05, A.ghost[2]);
     const ge = new THREE.LineSegments(
@@ -724,7 +825,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ghost.add(ge);
     scene.add(ghost);
     nodes.ghost = { edge: ge };
-  } else {
+  } else if (sceneName === "tower") {
     const tower = new THREE.Group();
     tower.position.set(6.2, 0, 0.6);
     LAYERS.forEach((L, i) => {
@@ -772,7 +873,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     });
     scene.add(tower);
     disc(6.2, 0.6, C.blue, 5.0, 0.3);
-
     const spineGhost = new THREE.Mesh(
       new THREE.CylinderGeometry(0.05, 0.05, 6.2, 10),
       new THREE.MeshBasicMaterial({
@@ -795,7 +895,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     spineFill.position.set(6.2, 0.4, 0.6);
     scene.add(spineFill);
-
     const sg = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(A.pent[0] + 0.8, 1.1, A.pent[2] - 0.4),
       new THREE.Vector3(2.0, 1.0, 1.0),
@@ -813,25 +912,167 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     shellLine.computeLineDistances();
     scene.add(shellLine);
+  } else {
+    /* ---------- domain namespace tree ---------- */
+    nodes.ns = serverTower(A.ns, C.mint);
+
+    /* resolver */
+    const rmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.cyan,
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 1,
+    });
+    solidMats.push({ m: rmat, base: 1 });
+    const ro = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), rmat);
+    ro.position.set(...A.resolver);
+    const re = edges(ro, C.cyan, 0.8);
+    scene.add(ro);
+    const rring = ring(A.resolver[0], 0.04, A.resolver[2], 1.1, C.cyan);
+    disc(A.resolver[0], A.resolver[2], C.cyan, 2.6, 0.24);
+    resolverNode = {
+      mesh: ro,
+      edge: re,
+      ring: rring,
+      mat: rmat,
+      baseY: A.resolver[1],
+    };
+    nodes.resolver = resolverNode;
+
+    /* certificate transparency ledger stack */
+    ctStack = new THREE.Group();
+    ctStack.position.set(...A.ctlog);
+    for (let i = 0; i < 5; i++) {
+      const pm = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.5,
+        metalness: 0.25,
+        emissive: C.ice,
+        emissiveIntensity: 0.22,
+        transparent: true,
+        opacity: 0.92,
+      });
+      solidMats.push({ m: pm, base: 0.92 });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 1.05), pm);
+      plate.position.y = i * 0.2 - 0.4;
+      plate.rotation.y = (i - 2) * 0.07;
+      edges(plate, C.ice, 0.55);
+      ctStack.add(plate);
+    }
+    scene.add(ctStack);
+    disc(A.ctlog[0], A.ctlog[2], C.ice, 2.8, 0.22);
+
+    /* zone outline */
+    const zpts = [
+      [1.2, 2.4],
+      [7.6, 2.4],
+      [7.6, 6.8],
+      [1.2, 6.8],
+    ].map(([x, y]) => new THREE.Vector3(x, y, -1.5));
+    const zgeo = new THREE.BufferGeometry().setFromPoints([...zpts, zpts[0]]);
+    const zline = new THREE.Line(
+      zgeo,
+      new THREE.LineDashedMaterial({
+        color: 0x4e86c8,
+        transparent: true,
+        opacity: 0.3,
+        dashSize: 0.2,
+        gapSize: 0.16,
+      }),
+    );
+    zline.computeLineDistances();
+    scene.add(zline);
+
+    /* root */
+    const rootMat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.35,
+      metalness: 0.4,
+      emissive: C.cyan,
+      emissiveIntensity: 0.1,
+      transparent: true,
+      opacity: 0.12,
+    });
+    const rootMesh = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.62, 0),
+      rootMat,
+    );
+    rootMesh.position.set(...A.root);
+    const rootEdge = edges(rootMesh, C.cyan, 0.3);
+    scene.add(rootMesh);
+    const rootGlow = sprite(C.cyan, 2.6, 0.55);
+    rootGlow.position.set(...A.root);
+    const rootRing = ring(A.root[0], 0.05, A.root[2], 1.5, C.cyan);
+    disc(A.root[0], A.root[2], C.cyan, 3.6, 0.26);
+    rootNode = {
+      mesh: rootMesh,
+      mat: rootMat,
+      edge: rootEdge,
+      glow: rootGlow,
+      ring: rootRing,
+    };
+    nodes.root = rootNode;
+
+    /* leaves + growing branches */
+    LEAVES.forEach((L) => {
+      const p = A[L.id];
+      const mat = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.4,
+        metalness: 0.35,
+        emissive: L.color,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.07,
+      });
+      const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), mat);
+      mesh.position.set(...p);
+      const edge = edges(mesh, L.color, 0.16);
+      scene.add(mesh);
+      const glow = sprite(L.color, 1.5, 0.6);
+      glow.position.set(...p);
+      const N = 24,
+        arr = new Float32Array(N * 3);
+      for (let k = 0; k < N; k++) {
+        const t = k / (N - 1);
+        arr[k * 3] = A.root[0] + (p[0] - A.root[0]) * t;
+        arr[k * 3 + 1] =
+          A.root[1] + (p[1] - A.root[1]) * t + Math.sin(t * Math.PI) * 0.22;
+        arr[k * 3 + 2] = A.root[2] + (p[2] - A.root[2]) * t;
+      }
+      const bg = new THREE.BufferGeometry();
+      bg.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+      const branch = new THREE.Line(
+        bg,
+        new THREE.LineBasicMaterial({
+          color: L.color,
+          transparent: true,
+          opacity: 0.1,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      branch.frustumCulled = false;
+      scene.add(branch);
+      const node = {
+        L,
+        mesh,
+        mat,
+        edge,
+        glow,
+        branch,
+        N,
+        at: leafAt[L.id] ?? 1e9,
+      };
+      leafNodes.push(node);
+      nodes[L.id] = node;
+    });
   }
 
-  /* --- event visuals (preallocated once) --- */
-  const sprite = (color, scale, op = 0.85) => {
-    const m = new THREE.SpriteMaterial({
-      map: glowTex,
-      color,
-      transparent: true,
-      opacity: op,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    glowMats.push({ m, base: op });
-    const s = new THREE.Sprite(m);
-    s.scale.setScalar(scale);
-    s.visible = false;
-    scene.add(s);
-    return s;
-  };
+  /* event visuals */
   const TRAIL_N = 16,
     GHOSTS = 6;
   const visuals = events.map((ev) => {
@@ -869,9 +1110,10 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       lbl.style.borderLeftColor = hex(ev.color);
       lbl.style.display = "none";
       labelsEl.appendChild(lbl);
-      return { ev, pts, mesh, glow, ghosts, trail, arr, lbl };
+      return { ev, pts, mesh, glow, ghosts, trail, arr, lbl, lw: 0, lh: 0 };
     }
     if (ev.k === "ripple") {
+      const at = A[ev.at] || A.fw || A.ns;
       const mat = new THREE.MeshBasicMaterial({
         color: ev.color,
         transparent: true,
@@ -880,8 +1122,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         depthWrite: false,
       });
       const r = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 48), mat);
-      r.position.set(...A.fw);
-      r.rotation.y = -1.35;
+      r.position.set(at[0], at[1], at[2]);
+      if (A.fw) r.rotation.y = -1.35;
       r.visible = false;
       scene.add(r);
       return { ev, ring: r };
@@ -890,27 +1132,39 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     return { ev };
   });
 
-  /* --- HTML labels with de-clutter --- */
+  /* HTML labels — measured once, then de-collided by real box overlap */
   const nodeLbls = S.labels.map((n) => {
     const el = document.createElement("span");
-    el.className = "n-label";
+    el.className = "n-label" + (n.leaf ? " leaf" : "");
     el.textContent = n.t;
     el.style.borderLeftColor = hex(n.c);
     labelsEl.appendChild(el);
-    return { ...n, el, v: new THREE.Vector3(...n.p) };
+    return { ...n, el, v: new THREE.Vector3(...n.p), w: 0, h: 0 };
+  });
+  requestAnimationFrame(() => {
+    nodeLbls.forEach((n) => {
+      n.w = n.el.offsetWidth || 90;
+      n.h = n.el.offsetHeight || 22;
+    });
+    visuals.forEach((v) => {
+      if (v.lbl) {
+        v.lbl.style.display = "";
+        v.lw = v.lbl.offsetWidth || 90;
+        v.lh = v.lbl.offsetHeight || 22;
+        v.lbl.style.display = "none";
+      }
+    });
   });
 
-  /* --- live state --- */
   let labelsOn = true,
     trailsOn = true,
     driftOn = !reduced,
     orbitOn = false;
   let glowK = 1,
     dustK = 0.7,
-    lightK = 1,
     zoomK = 1,
     xray = false,
-    gridOn = true;
+    eco = false;
   let trailN = TRAIL_N,
     ghostN = GHOSTS,
     focusId = null,
@@ -921,31 +1175,30 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   const proj = new THREE.Vector3(),
     tmp = new THREE.Vector3();
 
-  function applyGlow() {
+  const applyGlow = () =>
     glowMats.forEach((g) => {
       g.m.opacity = g.base * glowK;
     });
-  }
-  function applyXray() {
+  const applyXray = () => {
     solidMats.forEach((s) => {
       s.m.transparent = true;
       s.m.opacity = s.base * (xray ? 0.26 : 1);
     });
-    paneMat.opacity = xray ? 0.16 : 0.46;
-  }
-  function applyZoom() {
+    if (paneMat) paneMat.opacity = xray ? 0.16 : 0.46;
+  };
+  const applyZoom = () => {
     const dir = camera.position.clone().sub(controls.target);
     const base = CAM0.distanceTo(TGT0) * fitScale;
     camera.position
       .copy(controls.target)
       .addScaledVector(dir.normalize(), base / zoomK);
-  }
+  };
   function resize() {
     W = mount.clientWidth;
     H = mount.clientHeight;
     renderer.setSize(W, H, false);
     camera.aspect = W / H;
-    fitScale = camera.aspect < 0.85 ? 1.55 : camera.aspect < 1.25 ? 1.2 : 1;
+    fitScale = camera.aspect < 0.85 ? 1.6 : camera.aspect < 1.25 ? 1.22 : 1;
     applyZoom();
     camera.updateProjectionMatrix();
   }
@@ -953,38 +1206,49 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   ro.observe(mount);
   resize();
 
-  function placeLabel(el, v, dy) {
+  function project(v) {
     proj.copy(v).project(camera);
     if (proj.z > 1) return null;
-    return {
-      el,
-      x: (proj.x * 0.5 + 0.5) * W,
-      y: (-proj.y * 0.5 + 0.5) * H + dy,
-    };
+    return { x: (proj.x * 0.5 + 0.5) * W, y: (-proj.y * 0.5 + 0.5) * H };
   }
   function drawLabels() {
     if (!labelsOn) return;
-    const placed = [];
+    const items = [];
     for (const n of nodeLbls) {
-      const p = placeLabel(n.el, n.v, 0);
+      const p = project(n.v);
       if (!p) {
         n.el.style.display = "none";
         continue;
       }
-      placed.push(p);
+      n.el.style.display = "";
+      items.push({ el: n.el, x: p.x, y: p.y, w: n.w || 90, h: n.h || 22 });
     }
-    placed.sort((a, b) => a.y - b.y);
-    let last = -1e9;
-    for (const p of placed) {
-      p.y = Math.max(p.y, last + 25);
-      p.y = Math.min(p.y, H - 12);
-      last = p.y;
-      p.el.style.display = "";
-      p.el.style.transform = `translate(-50%,-100%) translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px)`;
+    items.sort((a, b) => a.y - b.y);
+    const placed = [];
+    for (const it of items) {
+      let guard = 0;
+      while (guard++ < 8) {
+        let hit = null;
+        for (const q of placed) {
+          const cy = it.y - it.h / 2,
+            qy = q.y - q.h / 2;
+          if (
+            Math.abs(it.x - q.x) < (it.w + q.w) / 2 + 8 &&
+            Math.abs(cy - qy) < (it.h + q.h) / 2 + 4
+          ) {
+            hit = q;
+            break;
+          }
+        }
+        if (!hit) break;
+        it.y = hit.y + it.h + 5;
+      }
+      it.y = Math.min(Math.max(it.y, it.h + 6), H - 8);
+      placed.push(it);
+      it.el.style.transform = `translate(-50%,-100%) translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`;
     }
   }
 
-  /* keyboard press animation, only while the terminal types */
   const pressed = [];
   function tickKeys(time) {
     if (!typing) {
@@ -1007,20 +1271,20 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ws.keyMat.emissiveIntensity = (0.45 + Math.sin(time * 18) * 0.15) * glowK;
   }
 
-  function updateLayers(T) {
+  function updateTower(T) {
     let sum = 0;
     layers.forEach((l, i) => {
       const p = clamp01((T - (revealAt[i] ?? 1e9)) / 0.7);
       sum += p;
-      const focus = focusId === l.L.id ? 0.35 : 0;
+      const f = focusId === l.L.id ? 0.35 : 0;
       l.mat.opacity = (0.08 + 0.86 * p) * (xray ? 0.3 : 1);
-      l.mat.emissiveIntensity = (0.05 + 0.5 * p + focus) * glowK;
-      l.edge.material.opacity = 0.2 + 0.6 * p + focus * 0.4;
+      l.mat.emissiveIntensity = (0.05 + 0.5 * p + f) * glowK;
+      l.edge.material.opacity = 0.2 + 0.6 * p + f * 0.4;
       l.strips.forEach((s) => {
         s.opacity = (0.08 + 0.5 * p) * glowK;
       });
       l.ring.visible = p > 0.02;
-      l.ring.material.opacity = (0.35 * p + focus * 0.4) * glowK;
+      l.ring.material.opacity = (0.35 * p + f * 0.4) * glowK;
     });
     const prog = sum / layers.length;
     spineFill.scale.y = Math.max(0.001, prog * 6.2);
@@ -1028,6 +1292,40 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     spineFill.material.opacity = 0.85 * glowK;
     if (shellAt !== null)
       shellLine.material.opacity = clamp01((T - shellAt) / 1) * 0.55 * glowK;
+  }
+
+  function updateDomain(T, time, drift) {
+    const rp = rootAt === null ? 1 : clamp01((T - rootAt) / 0.8);
+    const rf = focusId === "root" ? 0.3 : 0;
+    rootNode.mat.opacity = (0.12 + 0.85 * rp) * (xray ? 0.3 : 1);
+    rootNode.mat.emissiveIntensity = (0.1 + 0.6 * rp + rf) * glowK;
+    rootNode.edge.material.opacity = 0.3 + 0.55 * rp + rf * 0.4;
+    rootNode.glow.visible = rp > 0.02;
+    rootNode.glow.material.opacity = (0.45 * rp + rf * 0.3) * glowK;
+    rootNode.ring.material.opacity = (0.2 + 0.4 * rp) * glowK;
+    if (drift) rootNode.mesh.rotation.y += 0.0035;
+
+    leafNodes.forEach((n) => {
+      const p = clamp01((T - n.at) / 0.7);
+      const f = focusId === n.L.id ? 0.35 : 0;
+      n.mat.opacity = (0.07 + 0.88 * p) * (xray ? 0.3 : 1);
+      n.mat.emissiveIntensity = (0.05 + 0.6 * p + f) * glowK;
+      n.edge.material.opacity = 0.16 + 0.64 * p + f * 0.4;
+      n.glow.visible = p > 0.02;
+      n.glow.material.opacity = (0.5 * p + f * 0.35) * glowK;
+      n.branch.material.opacity = (0.08 + 0.6 * p) * glowK;
+      n.branch.geometry.setDrawRange(
+        0,
+        Math.max(2, Math.round(2 + (n.N - 2) * p)),
+      );
+      if (drift) n.mesh.rotation.y += 0.006;
+    });
+    if (drift) {
+      resolverNode.mesh.position.y =
+        resolverNode.baseY + Math.sin(time * 1.1) * 0.1;
+      resolverNode.mesh.rotation.y += 0.005;
+      ctStack.rotation.y = Math.sin(time * 0.4) * 0.12;
+    }
   }
 
   function render(T, time) {
@@ -1039,14 +1337,22 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       rec.position.y = recBaseY + Math.sin(time * 0.8) * 0.12;
       ws.spill.material.opacity = (0.34 + Math.sin(time * 2.2) * 0.07) * glowK;
     }
-    paneMat.opacity =
-      (xray ? 0.16 : 0.46) + (drift ? Math.sin(time * 1.7) * 0.06 : 0);
-    paneMat.color.copy(paneBase);
+    if (paneMat) {
+      paneMat.opacity =
+        (xray ? 0.16 : 0.46) + (drift ? Math.sin(time * 1.7) * 0.06 : 0);
+      paneMat.color.copy(paneBase);
+    }
     tickKeys(time);
-    if (sceneName === "tower") updateLayers(T);
+    if (sceneName === "tower") updateTower(T);
+    if (sceneName === "domain") updateDomain(T, time, drift);
     if (nodes.web)
       nodes.web.leds.forEach((l) => {
         l.material.emissiveIntensity = (0.7 + Math.sin(time * 3) * 0.3) * glowK;
+      });
+    if (nodes.ns)
+      nodes.ns.leds.forEach((l) => {
+        l.material.emissiveIntensity =
+          (0.7 + Math.sin(time * 2.4) * 0.3) * glowK;
       });
 
     for (const v of visuals) {
@@ -1080,10 +1386,10 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         });
         if (labelsOn) {
           tmp.set(...p);
-          const pl = placeLabel(v.lbl, tmp, -12);
+          const pl = project(tmp);
           if (pl) {
             v.lbl.style.display = "";
-            v.lbl.style.transform = `translate(-50%,-100%) translate(${pl.x.toFixed(1)}px,${pl.y.toFixed(1)}px)`;
+            v.lbl.style.transform = `translate(-50%,-100%) translate(${pl.x.toFixed(1)}px,${(pl.y - 12).toFixed(1)}px)`;
           }
         }
       } else if (ev.k === "ripple") {
@@ -1098,11 +1404,11 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         v.glow.visible = p >= 0 && p <= 1;
         if (v.glow.visible) {
           const a = A[ev.at] || A.pent;
-          v.glow.position.set(a[0], a[1] + 0.6, a[2]);
+          v.glow.position.set(a[0], a[1] + 0.5, a[2]);
           v.glow.scale.setScalar(2 + 2.6 * p);
           v.glow.material.opacity = 0.6 * (1 - p) * glowK;
         }
-      } else if (ev.k === "gate") {
+      } else if (ev.k === "gate" && paneMat) {
         const d = Math.abs(T - ev.t0);
         if (d < 0.4) {
           const k = 1 - d / 0.4;
@@ -1164,12 +1470,11 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       dust.forEach((p) =>
         p.geometry.setDrawRange(
           0,
-          Math.floor(p.userData.n * dustK * (trailN === TRAIL_N ? 1 : 0.6)),
+          Math.floor(p.userData.n * dustK * (eco ? 0.6 : 1)),
         ),
       );
     },
     setLight: (v) => {
-      lightK = v;
       hemi.intensity = LIGHT0.hemi * v;
       key.intensity = LIGHT0.key * v;
       rim.intensity = LIGHT0.rim * v;
@@ -1180,7 +1485,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       applyZoom();
     },
     setGrid: (b) => {
-      gridOn = b;
       grid.visible = b;
       floor.visible = b;
     },
@@ -1189,7 +1493,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       applyXray();
     },
     setQuality: (q) => {
-      const eco = q === "eco";
+      eco = q === "eco";
       renderer.setPixelRatio(eco ? 1 : Math.min(devicePixelRatio, 2));
       trailN = eco ? 7 : TRAIL_N;
       ghostN = eco ? 3 : GHOSTS;
@@ -1231,7 +1535,9 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
 /* ====================== 2D fallback (same timeline) ====================== */
 function build2D(mount, labelsEl, events, opts) {
   const { scene: sceneName } = opts;
-  const revealAt = opts.revealAt || [];
+  const revealAt = opts.revealAt || [],
+    leafAt = opts.leafAt || {},
+    rootAt = opts.rootAt ?? 0;
   labelsEl.style.display = "none";
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -1260,8 +1566,8 @@ function build2D(mount, labelsEl, events, opts) {
       gridG,
     );
 
-  const P = { pent: [150, 360], rec: [380, 90], fw: [520, 330] };
-  const nodes = {};
+  const P = {},
+    nodes = {};
   const box = (id, x, y, w, h, label, color) => {
     const g = el("g", {});
     const r = el(
@@ -1296,30 +1602,64 @@ function build2D(mount, labelsEl, events, opts) {
     P[id] = [x, y];
     return g;
   };
-  /* pentester with keyboard */
-  box("pent", P.pent[0], P.pent[1], 130, 80, "PENTESTER", C.cyan);
-  for (let r = 0; r < 3; r++)
-    for (let c = 0; c < 10; c++)
-      el("rect", {
-        x: P.pent[0] - 45 + c * 9,
-        y: P.pent[1] + 8 + r * 7,
-        width: 7,
-        height: 5,
-        rx: 1,
-        fill: "#2CE8D5",
-        "fill-opacity": 0.45,
-      });
+  const pentKeys = (x, y) => {
+    for (let r = 0; r < 3; r++)
+      for (let c = 0; c < 10; c++)
+        el("rect", {
+          x: x - 45 + c * 9,
+          y: y + 8 + r * 7,
+          width: 7,
+          height: 5,
+          rx: 1,
+          fill: "#2CE8D5",
+          "fill-opacity": 0.45,
+        });
+  };
 
-  if (sceneName === "tower") {
+  if (sceneName === "domain") {
+    box("pent", 120, 400, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(120, 400);
+    box("resolver", 300, 300, 150, 54, "RESOLVER", C.cyan);
+    box("registry", 180, 90, 170, 54, "REGISTRY · WHOIS", C.violet);
+    box("ctlog", 420, 80, 180, 54, "crt.sh · CERT LOGS", C.ice);
+    box("ns", 870, 430, 140, 110, "ns1 · AUTHORITATIVE", C.mint);
+    box("root", 620, 330, 190, 50, "acme-corp.example", C.cyan);
+    const lp = {
+      www: [470, 240],
+      mail: [560, 180],
+      vpn: [660, 160],
+      dev: [760, 190],
+      staging: [830, 250],
+      backup: [800, 330],
+    };
+    LEAVES.forEach((L) => {
+      const [x, y] = lp[L.id];
+      el("line", {
+        x1: 620,
+        y1: 330,
+        x2: x,
+        y2: y,
+        stroke: hex(L.color),
+        "stroke-opacity": 0.3,
+        "stroke-width": 1.5,
+        class: "branch-" + L.id,
+      });
+      box(L.id, x, y, 110, 42, L.id, L.color);
+    });
+  } else if (sceneName === "tower") {
+    box("pent", 150, 360, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(150, 360);
     LAYERS.forEach((L, i) =>
       box(L.id, 780, 470 - i * 72, 210, 54, `${L.id} · ${L.name}`, L.color),
     );
-    box("rec", P.rec[0], P.rec[1], 190, 54, "PUBLIC RECORDS · DNS", C.violet);
-    box("fw", P.fw[0], P.fw[1], 36, 170, "FIREWALL", C.amber);
+    box("rec", 380, 90, 190, 54, "PUBLIC RECORDS · DNS", C.violet);
+    box("fw", 520, 330, 36, 170, "FIREWALL", C.amber);
   } else {
+    box("pent", 150, 360, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(150, 360);
     box("web", 820, 300, 120, 130, "ACME WEB", C.mint);
-    box("rec", P.rec[0], P.rec[1], 170, 54, "PUBLIC RECORDS", C.violet);
-    box("fw", P.fw[0], P.fw[1], 36, 170, "FIREWALL", C.amber);
+    box("rec", 380, 90, 170, 54, "PUBLIC RECORDS", C.violet);
+    box("fw", 520, 330, 36, 170, "FIREWALL", C.amber);
     box("ghost", 940, 430, 90, 90, "UNSEEN", C.dim);
   }
 
@@ -1328,7 +1668,7 @@ function build2D(mount, labelsEl, events, opts) {
       const a = P[ev.from],
         b = P[ev.to];
       if (!a || !b) return { ev };
-      const lift = ev.to === "rec" || ev.from === "rec" ? 130 : 95;
+      const lift = 95;
       const path = el("path", {
         d: `M ${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2} ${Math.min(a[1], b[1]) - lift} ${b[0]} ${b[1]}`,
         fill: "none",
@@ -1361,12 +1701,13 @@ function build2D(mount, labelsEl, events, opts) {
       lbl.textContent = ev.label;
       return { ev, path, len, dot, ghosts, lbl };
     }
-    if (ev.k === "ripple")
+    if (ev.k === "ripple") {
+      const at = P[ev.at] || P.fw || P.ns;
       return {
         ev,
         ring: el("circle", {
-          cx: P.fw[0],
-          cy: P.fw[1],
+          cx: at[0],
+          cy: at[1],
           r: 8,
           fill: "none",
           stroke: hex(ev.color),
@@ -1374,12 +1715,14 @@ function build2D(mount, labelsEl, events, opts) {
           opacity: 0,
         }),
       };
-    if (ev.k === "pulse")
+    }
+    if (ev.k === "pulse") {
+      const at = P[ev.at] || P.pent;
       return {
         ev,
         ring: el("circle", {
-          cx: (P[ev.at] || P.pent)[0],
-          cy: (P[ev.at] || P.pent)[1],
+          cx: at[0],
+          cy: at[1],
           r: 20,
           fill: "none",
           stroke: hex(ev.color),
@@ -1387,6 +1730,7 @@ function build2D(mount, labelsEl, events, opts) {
           opacity: 0,
         }),
       };
+    }
     return { ev };
   });
   mount.prepend(svg);
@@ -1396,7 +1740,6 @@ function build2D(mount, labelsEl, events, opts) {
     trailN = 5,
     glowK = 1,
     dustK = 0.7,
-    zoomK = 1,
     xray = false;
   function render(T) {
     if (sceneName === "tower")
@@ -1409,6 +1752,25 @@ function build2D(mount, labelsEl, events, opts) {
         nodes[L.id].r.setAttribute("stroke-opacity", 0.25 + 0.7 * p);
         nodes[L.id].t.setAttribute("opacity", 0.45 + 0.55 * p);
       });
+    if (sceneName === "domain") {
+      const rp = clamp01((T - rootAt) / 0.8);
+      nodes.root.r.setAttribute(
+        "fill-opacity",
+        (0.12 + 0.88 * rp) * (xray ? 0.3 : 1),
+      );
+      LEAVES.forEach((L) => {
+        const p = clamp01((T - (leafAt[L.id] ?? 1e9)) / 0.7);
+        nodes[L.id].r.setAttribute(
+          "fill-opacity",
+          (0.08 + 0.92 * p) * (xray ? 0.3 : 1),
+        );
+        nodes[L.id].r.setAttribute("stroke-opacity", 0.2 + 0.75 * p);
+        nodes[L.id].t.setAttribute("opacity", 0.35 + 0.65 * p);
+        svg
+          .querySelector(".branch-" + L.id)
+          ?.setAttribute("stroke-opacity", 0.08 + 0.6 * p);
+      });
+    }
     for (const v of visuals) {
       const ev = v.ev;
       if (ev.k === "packet" && v.path) {
@@ -1483,7 +1845,6 @@ function build2D(mount, labelsEl, events, opts) {
       svg.style.filter = `brightness(${(0.7 + v * 0.4).toFixed(2)})`;
     },
     setZoom: (v) => {
-      zoomK = v;
       svg.setAttribute(
         "viewBox",
         `${500 - 500 / v} ${280 - 280 / v} ${1000 / v} ${560 / v}`,
