@@ -6,7 +6,7 @@
     <title>Enumeration Principles · TRACE — Footprinting Explainer</title>
     <meta
       name="description"
-      content="Learn footprinting the visual way. Lesson 01: the three enumeration principles every penetration tester lives by — shown as live 3D packets, real commands, and a beginner-friendly mission log."
+      content="Learn footprinting the visual way. Lesson 01: the three enumeration principles every penetration tester lives by — live 3D packets, real commands, and a beginner-friendly mission log."
     />
     <meta
       name="keywords"
@@ -16,7 +16,6 @@
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#04090F" />
     <link rel="canonical" href="https://trace-explainer.app/" />
-    <!-- Social cards -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="TRACE — Footprinting Explainer" />
     <meta property="og:title" content="Enumeration Principles · TRACE" />
@@ -40,7 +39,6 @@
       content="https://trace-explainer.app/assets/og-cover.svg"
     />
     <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-    <!-- Fonts: Nunito body · Chakra Petch display · JetBrains Mono code -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -49,7 +47,6 @@
     />
     <link rel="stylesheet" href="css/core.css" />
     <link rel="stylesheet" href="css/lesson.css" />
-    <!-- Structured data for search engines -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -60,6 +57,7 @@
         "learningResourceType": "Interactive simulation",
         "inLanguage": "en",
         "isAccessibleForFree": true,
+        "position": 1,
         "teaches": [
           "Enumeration mindset",
           "Passive vs active reconnaissance",
@@ -75,7 +73,6 @@
         }
       }
     </script>
-    <!-- Three.js via import map (dynamic-imported with a 2D fallback) -->
     <script type="importmap">
       {
         "imports": {
@@ -89,7 +86,6 @@
     <a class="skip-link" href="#main">Skip to lesson</a>
     <div id="aurora" aria-hidden="true"></div>
 
-    <!-- ============ ICON SPRITE ============ -->
     <svg style="display: none" aria-hidden="true">
       <defs>
         <symbol id="i-menu" viewBox="0 0 24 24">
@@ -392,10 +388,31 @@
             <path d="M5 4c4-2.2 7 2.2 11 0v9c-4 2.2-7-2.2-11 0" />
           </g>
         </symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3l8.5 4.5L12 12 3.5 7.5z" />
+            <path d="M3.5 12L12 16.5 20.5 12M3.5 16.5L12 21l8.5-4.5" />
+          </g>
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4.5 19.5h15" />
+          </g>
+        </symbol>
       </defs>
     </svg>
 
-    <!-- ============ SIDEBAR ============ -->
     <aside id="sidebar" class="sidebar" aria-label="Course navigation">
       <div class="sb-head">
         <a class="brand" href="./index.html">
@@ -429,9 +446,7 @@
           autocomplete="off"
         />
       </div>
-      <nav id="nav-tree" class="sb-nav" aria-label="Curriculum">
-        <!-- built by nav.js -->
-      </nav>
+      <nav id="nav-tree" class="sb-nav" aria-label="Curriculum"></nav>
       <div class="sb-foot">
         <div class="sb-progress sb-label">
           <span>Course progress</span><span id="nav-progress-text">1 / 23</span>
@@ -445,7 +460,6 @@
     </aside>
     <div id="scrim" aria-hidden="true"></div>
 
-    <!-- ============ TOPBAR ============ -->
     <header id="topbar">
       <button id="sb-open" class="btn-icon" aria-label="Open navigation">
         <svg class="icon"><use href="#i-menu" /></svg>
@@ -481,7 +495,6 @@
       </div>
     </header>
 
-    <!-- ============ MAIN ============ -->
     <main id="main">
       <div class="wrap">
         <div id="boot-error" hidden>
@@ -490,7 +503,6 @@
           open <code>http://localhost:8000</code>.
         </div>
 
-        <!-- Lesson header -->
         <header class="lesson-head reveal" style="--d: 0s">
           <p class="kicker">Introduction · Lesson 01</p>
           <h1>Enumeration <em>Principles</em></h1>
@@ -510,10 +522,8 @@
           </div>
         </header>
 
-        <!-- Terminal mounts here (draggable / detachable) -->
         <div id="terminal-slot" class="reveal" style="--d: 0.06s"></div>
 
-        <!-- Stage: pentester | 3D wire | target -->
         <section
           class="stage-wrap reveal"
           style="--d: 0.12s"
@@ -524,12 +534,12 @@
               <p class="kicker">Pentester · you</p>
               <div
                 class="actor-art"
-                data-tip="That's you. Keep your exposure low."
+                data-tip="That's you — hands on the keyboard, exposure low."
                 tabindex="0"
               >
                 <svg
-                  viewBox="0 0 200 132"
-                  aria-label="Hooded pentester with a glowing laptop"
+                  viewBox="0 0 200 138"
+                  aria-label="Hooded pentester typing on a laptop keyboard"
                   role="img"
                 >
                   <defs>
@@ -538,16 +548,16 @@
                       <stop offset="1" stop-color="#2D7DFF" />
                     </linearGradient>
                   </defs>
-                  <ellipse cx="100" cy="122" rx="72" ry="7" fill="#0C1E2E" />
+                  <ellipse cx="100" cy="128" rx="76" ry="7" fill="#0C1E2E" />
                   <path
-                    d="M62 96 Q60 46 100 40 Q140 46 138 96 Z"
+                    d="M62 98 Q60 46 100 40 Q140 46 138 98 Z"
                     fill="#0E2233"
                     stroke="#2CE8D5"
                     stroke-opacity=".45"
                     stroke-width="1.5"
                   />
                   <path
-                    d="M74 92 Q74 56 100 52 Q126 56 126 92 Z"
+                    d="M74 94 Q74 56 100 52 Q126 56 126 94 Z"
                     fill="#050B12"
                   />
                   <circle
@@ -565,19 +575,9 @@
                     fill="#2CE8D5"
                   />
                   <rect
-                    x="58"
-                    y="94"
-                    width="84"
-                    height="8"
-                    rx="3"
-                    fill="#123049"
-                    stroke="#2D7DFF"
-                    stroke-opacity=".5"
-                  />
-                  <rect
                     class="pent-screen"
                     x="70"
-                    y="66"
+                    y="64"
                     width="60"
                     height="34"
                     rx="3"
@@ -591,11 +591,143 @@
                     font-size="7"
                     fill="#2CE8D5"
                   >
-                    <text x="76" y="80">&gt; curl -sI</text>
-                    <text x="76" y="90" fill="#46F2A6">200 OK</text>
+                    <text x="76" y="78">&gt; curl -sI</text>
+                    <text x="76" y="88" fill="#46F2A6">200 OK</text>
+                  </g>
+                  <!-- hands -->
+                  <path
+                    d="M70 104 q10-6 20-2"
+                    stroke="#1B3A57"
+                    stroke-width="6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M130 104 q-10-6 -20-2"
+                    stroke="#1B3A57"
+                    stroke-width="6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <!-- keyboard -->
+                  <rect
+                    x="52"
+                    y="102"
+                    width="96"
+                    height="22"
+                    rx="5"
+                    fill="#123049"
+                    stroke="#2D7DFF"
+                    stroke-opacity=".55"
+                  />
+                  <g fill="#2CE8D5">
+                    <rect
+                      class="pent-key"
+                      x="58"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="68"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="78"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="88"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="98"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="108"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="118"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="128"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="63"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="73"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="83"
+                      y="115"
+                      width="34"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="120"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="130"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
                   </g>
                   <text
-                    x="152"
+                    x="158"
                     y="52"
                     font-family="Chakra Petch, sans-serif"
                     font-size="13"
@@ -639,7 +771,9 @@
                   <svg class="icon"><use href="#i-cam" /></svg>
                 </button>
               </div>
-              <p class="vp-hint">drag to orbit · scroll to zoom</p>
+              <p class="vp-hint">
+                drag to orbit · scroll to zoom · no auto-spin
+              </p>
             </div>
 
             <article class="actor st-idle" id="actor-target">
@@ -701,9 +835,76 @@
               </div>
             </article>
           </div>
+
+          <div class="scene-lab" id="scene-lab" aria-label="Blueprint controls">
+            <span class="lab-title"
+              ><svg class="icon"><use href="#i-cam" /></svg>Scene lab</span
+            >
+            <label class="lab-ctl"
+              >Glow<input
+                type="range"
+                id="lab-glow"
+                min="0"
+                max="2"
+                step="0.05"
+                value="1"
+              /><output id="lab-glow-v">1.00</output></label
+            >
+            <label class="lab-ctl"
+              >Dust<input
+                type="range"
+                id="lab-dust"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0.7"
+              /><output id="lab-dust-v">70%</output></label
+            >
+            <label class="lab-ctl"
+              >Light<input
+                type="range"
+                id="lab-light"
+                min="0.3"
+                max="2"
+                step="0.05"
+                value="1"
+              /><output id="lab-light-v">1.00</output></label
+            >
+            <label class="lab-ctl"
+              >Zoom<input
+                type="range"
+                id="lab-zoom"
+                min="0.6"
+                max="1.8"
+                step="0.02"
+                value="1"
+              /><output id="lab-zoom-v">1.00×</output></label
+            >
+            <button
+              class="switch"
+              id="lab-grid"
+              role="switch"
+              aria-checked="true"
+            >
+              <span class="knob"></span><span class="sw-txt">Grid</span>
+            </button>
+            <button
+              class="switch"
+              id="lab-xray"
+              role="switch"
+              aria-checked="false"
+            >
+              <span class="knob"></span><span class="sw-txt">X-ray</span>
+            </button>
+            <button class="btn lab-btn" id="lab-reset">
+              <svg class="icon"><use href="#i-replay" /></svg>Reset view
+            </button>
+            <button class="btn lab-btn" id="lab-shot">
+              <svg class="icon"><use href="#i-download" /></svg>Snapshot
+            </button>
+          </div>
         </section>
 
-        <!-- Mission log -->
         <section
           class="feed-wrap reveal"
           style="--d: 0.16s"
@@ -713,12 +914,9 @@
             <h2>Mission log</h2>
             <span class="sec-note">click a line to jump there</span>
           </div>
-          <ol id="feed" class="feed">
-            <!-- built from the timeline -->
-          </ol>
+          <ol id="feed" class="feed"></ol>
         </section>
 
-        <!-- Study -->
         <section id="study" aria-label="Study guide">
           <div class="sec-head reveal">
             <p class="kicker">Field guide</p>
@@ -801,7 +999,7 @@
             </ol>
           </div>
 
-          <div class="recall reveal" aria-label="Memory strip">
+          <div class="recall reveal">
             <span>SEE IT</span><i>→</i><span>QUESTION IT</span><i>→</i
             ><span>ASK ELSEWHERE</span>
           </div>
@@ -880,19 +1078,22 @@
           </div>
         </section>
 
-        <!-- Next lesson -->
         <section class="next-row reveal" aria-label="Next lesson">
-          <a href="#" id="next-lesson" class="next-card locked">
+          <a
+            href="pages/enumeration-methodology.html"
+            id="next-lesson"
+            class="next-card"
+          >
             <div>
               <p class="kicker">Up next · Lesson 02</p>
               <h3>Enumeration Methodology</h3>
               <p>
-                Turn today's mindset into a 6-layer map: internet presence →
+                Turn the mindset into a 6-layer climb: internet presence →
                 gateway → services → processes → privileges → OS.
               </p>
             </div>
-            <span class="chip lock-chip"
-              ><svg class="icon"><use href="#i-lock" /></svg>In the lab</span
+            <span class="chip go-chip"
+              ><svg class="icon"><use href="#i-arrow" /></svg>Start lesson</span
             >
           </a>
         </section>
@@ -909,7 +1110,6 @@
       </div>
     </main>
 
-    <!-- ============ CONTROL DECK (always visible) ============ -->
     <section id="deck" aria-label="Playback controls">
       <div class="deck-inner">
         <div class="transport">
@@ -972,6 +1172,7 @@
             id="sw-labels"
             role="switch"
             aria-checked="true"
+            data-tip="Packet and node labels"
           >
             <span class="knob"></span><span class="sw-txt">Labels</span>
           </button>
@@ -980,6 +1181,7 @@
             id="sw-trails"
             role="switch"
             aria-checked="true"
+            data-tip="Packet trails"
           >
             <span class="knob"></span><span class="sw-txt">Trails</span>
           </button>
@@ -988,8 +1190,18 @@
             id="sw-drift"
             role="switch"
             aria-checked="true"
+            data-tip="Ambient life: dust, float, shimmer"
           >
             <span class="knob"></span><span class="sw-txt">Drift</span>
+          </button>
+          <button
+            class="switch"
+            id="sw-orbit"
+            role="switch"
+            aria-checked="false"
+            data-tip="Slow camera turntable (off by default)"
+          >
+            <span class="knob"></span><span class="sw-txt">Orbit</span>
           </button>
         </div>
         <div class="seg" role="group" aria-label="Render quality">
@@ -1005,8 +1217,6 @@
         remains readable.
       </div></noscript
     >
-
-    <!-- Watchdog: if modules never boot (file://), show a friendly fix -->
     <script>
       setTimeout(function () {
         if (!window.__TRACE_READY) {
