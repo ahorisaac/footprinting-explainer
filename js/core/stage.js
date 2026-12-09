@@ -39,6 +39,16 @@ export const LEAVES = [
   { id: "backup", color: C.orange, type: "A" },
 ];
 
+/* Leaf anchors — declared first: SCENES reads this while building labels. */
+const SCENES_DOMAIN_LEAF = {
+  www: [1.95, 4.7, -0.2],
+  mail: [2.9, 5.65, -0.9],
+  vpn: [4.2, 6.0, -0.4],
+  dev: [5.5, 5.65, -1.0],
+  staging: [6.45, 4.7, -0.3],
+  backup: [6.8, 3.4, -0.8],
+};
+
 const SCENES = {
   edge: {
     cam: [0, 7.2, 16.5],
@@ -110,12 +120,7 @@ const SCENES = {
       ctlog: [-0.4, 7.4, -5.0],
       ns: [7.6, 1.5, 1.8],
       root: [4.2, 3.4, -0.6],
-      www: [1.95, 4.7, -0.2],
-      mail: [2.9, 5.65, -0.9],
-      vpn: [4.2, 6.0, -0.4],
-      dev: [5.5, 5.65, -1.0],
-      staging: [6.45, 4.7, -0.3],
-      backup: [6.8, 3.4, -0.8],
+      ...SCENES_DOMAIN_LEAF,
     },
     labels: [
       {
@@ -139,28 +144,18 @@ const SCENES = {
       { id: "ctlog", p: [-0.4, 8.6, -5.0], t: "crt.sh · CERT LOGS", c: C.ice },
       { id: "ns", p: [7.6, 3.1, 1.8], t: "ns1 · AUTHORITATIVE", c: C.mint },
       { id: "root", p: [4.2, 2.5, -0.6], t: "acme-corp.example", c: C.cyan },
-      ...LEAVES.map((L) => ({
-        id: L.id,
-        leaf: true,
-        c: L.color,
-        p: [
-          SCENES_DOMAIN_LEAF[L.id][0],
-          SCENES_DOMAIN_LEAF[L.id][1] + 0.62,
-          SCENES_DOMAIN_LEAF[L.id][2],
-        ],
-        t: L.id,
-      })),
+      ...LEAVES.map((L) => {
+        const a = SCENES_DOMAIN_LEAF[L.id];
+        return {
+          id: L.id,
+          leaf: true,
+          c: L.color,
+          p: [a[0], a[1] + 0.62, a[2]],
+          t: L.id,
+        };
+      }),
     ],
   },
-};
-/* leaf anchor table (kept beside the scene for label offsets) */
-const SCENES_DOMAIN_LEAF = {
-  www: [1.95, 4.7, -0.2],
-  mail: [2.9, 5.65, -0.9],
-  vpn: [4.2, 6.0, -0.4],
-  dev: [5.5, 5.65, -1.0],
-  staging: [6.45, 4.7, -0.3],
-  backup: [6.8, 3.4, -0.8],
 };
 
 /* lifted cubic routes */
