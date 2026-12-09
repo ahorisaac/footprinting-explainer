@@ -2,10 +2,10 @@
 import { toast } from "./ui.js";
 import { audio } from "./audio.js";
 
-const CPS = 26; // typed characters per second
+const CPS = 26;
 
 export class Terminal {
-  constructor(slot, steps) {
+  constructor(slot, steps, { title = "trace@kali: ~/acme — zsh" } = {}) {
     this.steps = steps;
     this.mode = "docked";
     this.hidden = false;
@@ -20,7 +20,7 @@ export class Terminal {
     this.el.innerHTML = `
       <header class="t-bar">
         <span class="t-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="t-title">trace@kali: ~/acme — zsh</span>
+        <span class="t-title">${title}</span>
         <span class="t-grip" aria-hidden="true"><svg class="icon"><use href="#i-grip"/></svg></span>
         <div class="t-actions">
           <button data-act="copy"  data-tip="Copy current command" aria-label="Copy command"><svg class="icon"><use href="#i-copy"/></svg></button>
@@ -31,7 +31,6 @@ export class Terminal {
       <div class="t-body"><pre class="t-line" style="margin:0;font:inherit;white-space:pre-wrap"><span class="t-prompt">➜</span><span id="t-cmd"></span><span class="t-cursor"></span></pre><div id="t-out" class="t-out"></div></div>`;
     slot.appendChild(this.el);
 
-    /* placeholder keeps page layout stable while floating */
     this.ph = document.createElement("div");
     this.ph.style.height = "0px";
     slot.appendChild(this.ph);
@@ -51,6 +50,20 @@ export class Terminal {
     addEventListener("resize", () => {
       if (this.mode === "floating") this.clamp();
     });
+  }
+
+  owner(T) {
+    let o = null;
+    for (const s of this.steps) if (s.term && s.start <= T) o = s;
+    return o;
+  }
+
+  /* true while characters are still appearing — drives the 3D keyboard */
+  typing(T) {
+    const o = this.owner(T);
+    if (!o) return false;
+    const n = Math.floor((T - o.start - 0.6) * CPS);
+    return n >= 0 && n < o.term.cmd.length;
   }
 
   action(act) {
@@ -129,13 +142,12 @@ export class Terminal {
   }
   clamp() {
     const r = this.el.getBoundingClientRect();
-    const x = Math.min(Math.max(8, r.left), innerWidth - r.width - 8);
-    const y = Math.min(Math.max(68, r.top), innerHeight - r.height - 8);
-    this.el.style.left = x + "px";
-    this.el.style.top = y + "px";
+    this.el.style.left =
+      Math.min(Math.max(8, r.left), innerWidth - r.width - 8) + "px";
+    this.el.style.top =
+      Math.min(Math.max(68, r.top), innerHeight - r.height - 8) + "px";
   }
 
-  /* token hues: command teal · flags cyan · urls violet */
   tokenize(cmd) {
     if (cmd.startsWith("#")) return [{ t: cmd, c: "tk-com" }];
     return cmd.split(" ").map((w, i) => ({
@@ -145,16 +157,14 @@ export class Terminal {
           ? "tk-cmd"
           : w.startsWith("-")
             ? "tk-flag"
-            : /https?:|acme|example|\d+\.\d+/.test(w)
+            : /https?:|acme|example|\d+\.\d+|\/etc\//.test(w)
               ? "tk-url"
               : "tk-arg",
     }));
   }
 
   render(T, currentStep) {
-    /* latest step that owns a command */
-    let owner = null;
-    for (const s of this.steps) if (s.term && s.start <= T) owner = s;
+    const owner = this.owner(T);
     if (!owner) return;
     this.ownerCmd = owner.term.cmd;
 
@@ -181,7 +191,7 @@ export class Terminal {
       }
     });
     const html = cmdHtml + "|" + outHtml;
-    if (html === this.lastHtml) return; // skip identical frames
+    if (html === this.lastHtml) return;
     this.lastHtml = html;
     this.cmdEl.innerHTML = cmdHtml;
     this.outEl.innerHTML = outHtml;
