@@ -83,7 +83,7 @@ const GLOSSARY = {
   ],
   leastpriv: [
     "Least privilege",
-    "Give each account only what it needs. One lazy sudo rule breaks it.",
+    "Give each account only what it needs. One lazy rule breaks it.",
   ],
   dns: [
     "DNS",
@@ -95,26 +95,23 @@ const GLOSSARY = {
   ],
   authoritative: [
     "Authoritative NS",
-    "The server that actually holds a domain\u2019s records. The source of truth.",
+    "The server that actually holds a domain\u2019s records.",
   ],
   ns: ["Name server", "A server that answers DNS questions for a domain."],
   registry: [
     "Registry",
     "The official database of who owns a domain. whois reads it.",
   ],
-  registrar: ["Registrar", "The company a domain was bought through."],
   zone: [
     "Zone",
     "The whole file of records for a domain, held on its name servers.",
   ],
-  arec: ["A record", "Name → IPv4 address. The most basic DNS answer."],
   mx: ["MX record", "Name → mail server, with a priority number. Lower wins."],
   txt: [
     "TXT record",
     "Free text on a domain: mail policy, ownership tokens, service proofs.",
   ],
   cname: ["CNAME", "An alias: this name points at another name, not an IP."],
-  soa: ["SOA", "Start of Authority: who runs the zone and how fresh it is."],
   spf: ["SPF", "A TXT list of servers allowed to send mail as this domain."],
   dmarc: [
     "DMARC",
@@ -140,9 +137,65 @@ const GLOSSARY = {
     "Split-horizon DNS",
     "Internal and external answers should differ. A private IP leaking out means it doesn\u2019t.",
   ],
-  san: [
-    "SAN",
-    "The name list inside a TLS certificate. Often full of subdomains.",
+  bucket: [
+    "Bucket",
+    "A named storage container in the cloud. S3, Blob and GCS all use the idea.",
+  ],
+  s3: [
+    "S3",
+    "Amazon\u2019s object storage. Buckets are addressed as name.s3.amazonaws.com.",
+  ],
+  blob: [
+    "Blob storage",
+    "Azure\u2019s object storage: name.blob.core.windows.net.",
+  ],
+  gcs: [
+    "Cloud Storage",
+    "Google\u2019s object storage: storage.googleapis.com/name.",
+  ],
+  objectkey: [
+    "Object key",
+    "The full path of a file inside a bucket, like db-dump.sql.",
+  ],
+  listing: [
+    "Bucket listing",
+    "The XML index of object names. Readable listing is a finding on its own.",
+  ],
+  accessdenied: [
+    "403 AccessDenied",
+    "The bucket exists but refuses you. Existence is still information.",
+  ],
+  nosuchbucket: [
+    "404 NoSuchBucket",
+    "The named resource is gone. A DNS record still pointing here is dangling.",
+  ],
+  anonymous: [
+    "Anonymous request",
+    "A request sent with no credentials at all — what an outsider can do.",
+  ],
+  saas: [
+    "SaaS",
+    "Software the company rents instead of runs: Atlassian, Okta, SharePoint.",
+  ],
+  tenant: [
+    "Tenant",
+    "The company\u2019s own slice of a SaaS platform, usually acme.vendor.tld.",
+  ],
+  takeover: [
+    "Subdomain takeover",
+    "A name still points at a cloud resource nobody owns. Someone else can claim it.",
+  ],
+  dangling: [
+    "Dangling record",
+    "DNS pointing at something deprovisioned. The empty lot of the internet.",
+  ],
+  dork: [
+    "Search dork",
+    "A precise search query, like site:s3.amazonaws.com acme, that finds exposed assets.",
+  ],
+  provider: [
+    "Cloud provider",
+    "The company running the platform. Their infrastructure is never your target.",
   ],
 };
 
