@@ -1,4 +1,4 @@
-/* Sidebar: data-driven curriculum. Ship a lesson by giving its item an href. */
+/* Sidebar + pager. Ship a lesson by giving its NAV item an href. */
 import { toast } from "./ui.js";
 import { audio } from "./audio.js";
 
@@ -21,7 +21,7 @@ const NAV = [
     icon: "i-globe",
     items: [
       { label: "Domain Information", href: "pages/domain-information.html" },
-      { label: "Cloud Resources" },
+      { label: "Cloud Resources", href: "pages/cloud-resources.html" },
       { label: "Staff" },
     ],
   },
@@ -70,6 +70,50 @@ const inPages = location.pathname.includes("/pages/");
 const hrefFor = (h) =>
   inPages ? (h.startsWith("pages/") ? "./" + h.slice(6) : "../" + h) : "./" + h;
 const baseName = (h) => h.split("/").pop();
+const FLAT = NAV.flatMap((g) => g.items);
+
+function chip(cls, icon, text) {
+  const s = document.createElement("span");
+  s.className = "chip " + cls;
+  s.innerHTML = `<svg class="icon"><use href="#${icon}"/></svg>${text}`;
+  return s;
+}
+
+/* Prev/next cards follow NAV, so older pages never show a stale "in the lab" lock. */
+function wirePager() {
+  const here = location.pathname.split("/").pop() || "index.html";
+  const idx = FLAT.findIndex((it) => it.href && baseName(it.href) === here);
+  if (idx < 0) return;
+
+  const nextEl = document.getElementById("next-lesson");
+  const next = FLAT[idx + 1];
+  if (nextEl && next) {
+    /* clone so any earlier "locked" click handler cannot block a live link */
+    const el = nextEl.cloneNode(true);
+    nextEl.replaceWith(el);
+    const old = el.querySelector(".chip");
+    if (next.href) {
+      el.href = hrefFor(next.href);
+      el.classList.remove("locked");
+      old?.replaceWith(chip("go-chip", "i-arrow", "Start lesson"));
+    } else {
+      el.href = "#";
+      el.classList.add("locked");
+      old?.replaceWith(chip("lock-chip", "i-lock", "In the lab"));
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        toast(
+          `\u201C${next.label}\u201D is being built — it lights up here when it ships.`,
+        );
+        audio.play("click");
+      });
+    }
+  }
+
+  const prevEl = document.querySelector(".next-card.prev");
+  const prev = FLAT[idx - 1];
+  if (prevEl && prev?.href) prevEl.href = hrefFor(prev.href);
+}
 
 export function initNav() {
   const tree = document.getElementById("nav-tree");
@@ -200,4 +244,6 @@ export function initNav() {
       : "Collapse sidebar";
     audio.play("click");
   });
+
+  setTimeout(wirePager, 0); // after page scripts have attached their own handlers
 }
