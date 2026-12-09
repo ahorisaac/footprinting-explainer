@@ -1,38 +1,42 @@
 # TRACE — Footprinting Explainer
 
-3D, beginner-first footprinting lessons.
-Live: **01 Enumeration Principles**, **02 Enumeration Methodology**.
+Live lessons: **01 Enumeration Principles**, **02 Enumeration Methodology**, **03 Domain Information**.
 
 ## Run
 
-    python3 -m http.server 8000
-    # http://localhost:8000
+    python3 -m http.server 8000     # http://localhost:8000
 
-## Motion model (important)
+## Motion model
 
-- **Drift** = ambient life (dust, float, shimmer). **ON by default.**
-- **Orbit** = camera auto-rotation. **OFF by default** — the scene never spins unless you ask.
+- **Drift** = ambient life (dust, float, shimmer) — ON by default.
+- **Orbit** = camera turntable — OFF by default. The scene never spins unasked.
 
-## Blueprint scene lab (always visible, under the viewport)
+## Every lesson page carries
 
-Glow · Dust · Light · Zoom sliders · Grid · X-ray toggles · Reset view · Snapshot (PNG/SVG download).
-Deck: prev / play / stop / next, scrubber, speed, Labels · Trails · Drift · Orbit, High/Eco, camera reset.
+- Draggable / detachable / hideable terminal (typed at 26 cps, keys press in 3D).
+- **Command anatomy** strip: every token of the current command decoded in plain English, live.
+- Scene lab (9 tools): Glow, Dust, Light, Zoom, Grid, X-ray, Reset view, Snapshot.
+- Deck: prev / play / stop / next, scrubber, speed, Labels · Trails · Drift · Orbit, High/Eco.
+- Mission log (click = seek), study cards, field notes, recall strip, checkpoint, numbered Pentester rule.
+
+## Scenes
+
+`edge` (lesson 01) · `tower` (lesson 02) · `domain` (lesson 03, growing DNS namespace tree).
 
 ## Add a lesson
 
-1. Copy `pages/enumeration-methodology.html` → `pages/<slug>.html`.
-2. Add `css/<slug>.css` + `js/lessons/<slug>.js` (edit STEPS / EVENTS / LAYERS).
-3. Give the item an `href` in `js/core/nav.js`. Sidebar, progress and pager follow automatically.
+1. Copy `pages/domain-information.html` → `pages/<slug>.html`.
+2. Add `css/<slug>.css` + `js/lessons/<slug>.js` (edit STEPS / EVENTS / scene options).
+3. Give the item an `href` in `js/core/nav.js`.
 
 ## Before going public
 
-- Swap `assets/logo.svg` (plain `<img>` tag).
-- Replace `https://trace-explainer.app` in HTML, robots.txt, sitemap.xml.
+Swap `assets/logo.svg`; replace `https://trace-explainer.app` in HTML, robots.txt, sitemap.xml.
 
 ## Shortcuts
 
-Space play/pause · ←/→ step · T terminal · M mute · F fullscreen · Esc close
+Space · ←/→ step · T terminal · M mute · F fullscreen · Esc close
 
 ## Ethics
 
-Simulated traffic only · documentation IPs 203.0.113.x · written permission required for real targets.
+Simulated traffic only · documentation IPs 203.0.113.x / 198.51.100.x · written permission required.
