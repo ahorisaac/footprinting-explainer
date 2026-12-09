@@ -93,10 +93,6 @@ const GLOSSARY = {
     "Resolver",
     "The DNS server you ask. It does the walking so you don\u2019t have to.",
   ],
-  authoritative: [
-    "Authoritative NS",
-    "The server that actually holds a domain\u2019s records.",
-  ],
   ns: ["Name server", "A server that answers DNS questions for a domain."],
   registry: [
     "Registry",
@@ -133,10 +129,6 @@ const GLOSSARY = {
     "Private IP",
     "10.x, 172.16–31.x, 192.168.x — internal-only addresses. Seeing one publicly is a leak.",
   ],
-  splithorizon: [
-    "Split-horizon DNS",
-    "Internal and external answers should differ. A private IP leaking out means it doesn\u2019t.",
-  ],
   bucket: [
     "Bucket",
     "A named storage container in the cloud. S3, Blob and GCS all use the idea.",
@@ -152,10 +144,6 @@ const GLOSSARY = {
   gcs: [
     "Cloud Storage",
     "Google\u2019s object storage: storage.googleapis.com/name.",
-  ],
-  objectkey: [
-    "Object key",
-    "The full path of a file inside a bucket, like db-dump.sql.",
   ],
   listing: [
     "Bucket listing",
@@ -196,6 +184,54 @@ const GLOSSARY = {
   provider: [
     "Cloud provider",
     "The company running the platform. Their infrastructure is never your target.",
+  ],
+  osint: [
+    "OSINT",
+    "Open-source intelligence: conclusions drawn only from public material.",
+  ],
+  harvester: [
+    "theHarvester",
+    "A tool that collects names, emails and hosts from public search sources.",
+  ],
+  commit: [
+    "Commit",
+    "One saved change in a code repository. It carries an author and a timestamp.",
+  ],
+  metadata: [
+    "Metadata",
+    "Data about data: who wrote it, when, from where. Often more revealing than the content.",
+  ],
+  convention: [
+    "Naming convention",
+    "The house style for addresses, like first-initial.lastname@. A pattern, not a proof.",
+  ],
+  handle: [
+    "Handle",
+    "A public username. Record the handle and the role, not a private life.",
+  ],
+  spraying: [
+    "Password spraying",
+    "Trying one weak password across many accounts. Only ever with a separate written scope.",
+  ],
+  phishing: [
+    "Phishing",
+    "Tricking a person into handing over access. Out of scope unless explicitly authorised.",
+  ],
+  doxxing: [
+    "Doxxing",
+    "Publishing private details about a person. Never acceptable, in any test.",
+  ],
+  breach: [
+    "Breach exposure",
+    "A past incident where a company\u2019s accounts appeared in leaked data.",
+  ],
+  dump: [
+    "Password dump",
+    "A stolen credential collection. Downloading one can be a crime — use aggregate checks.",
+  ],
+  minimization: [
+    "Data minimization",
+    "Collect the smallest amount that proves the point, then stop.",
   ],
 };
 
