@@ -1,5 +1,5 @@
-/* Live Blueprint v3.1 — Three.js stage + graceful SVG fallback.
-   Scenes: edge (01) · tower (02) · domain (03).
+/* Live Blueprint v4 — Three.js stage + graceful SVG fallback.
+   Scenes: edge (01) · tower (02) · domain (03) · cloud (04).
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -47,6 +47,14 @@ const SCENES_DOMAIN_LEAF = {
   dev: [5.5, 5.65, -1.0],
   staging: [6.45, 4.7, -0.3],
   backup: [6.8, 3.4, -0.8],
+};
+
+/* Cloud assets — same ordering rule. */
+const SCENES_CLOUD_ASSET = {
+  assets: [3.0, 1.1, 1.0],
+  backup: [5.6, 1.1, 0.2],
+  app: [3.6, 4.6, -0.5],
+  orphan: [7.4, 4.6, -0.6],
 };
 
 const SCENES = {
@@ -138,6 +146,56 @@ const SCENES = {
       }),
     ],
   },
+  cloud: {
+    cam: [0.4, 7.2, 18.6],
+    tgt: [1.6, 3.2, 0],
+    anchors: {
+      pent: [-8.0, 1.35, 2.4],
+      dns: [-4.6, 2.8, 0],
+      site: [-1.2, 1.2, 3.2],
+      ...SCENES_CLOUD_ASSET,
+    },
+    labels: [
+      { id: "pent", p: [-8.0, 3.0, 2.4], t: "PENTESTER", c: C.cyan },
+      { id: "dns", p: [-4.6, 3.7, 0], t: "RESOLVER", c: C.cyan },
+      { id: "site", p: [-1.2, 2.6, 3.2], t: "ACME WEB", c: C.mint },
+      {
+        id: "region",
+        p: [5.4, 6.7, 0.1],
+        t: "CLOUD REGION",
+        c: C.blue,
+        minor: true,
+      },
+      {
+        id: "assets",
+        p: [3.0, 2.15, 1.0],
+        t: "acme-assets",
+        c: C.mint,
+        asset: "assets",
+      },
+      {
+        id: "backup",
+        p: [5.6, 2.15, 0.2],
+        t: "acme-backup",
+        c: C.amber,
+        asset: "backup",
+      },
+      {
+        id: "app",
+        p: [3.6, 5.85, -0.5],
+        t: "SaaS TENANT",
+        c: C.violet,
+        asset: "app",
+      },
+      {
+        id: "orphan",
+        p: [7.4, 5.85, -0.6],
+        t: "ORPHAN",
+        c: C.orange,
+        asset: "orphan",
+      },
+    ],
+  },
 };
 
 /* lifted cubic routes */
@@ -173,6 +231,26 @@ function ctrl(from, to, A) {
     return [
       [p0[0] + 4, p0[1] + 1.7, p0[2] - 0.4],
       [p3[0] - 3, p3[1] + 1.3, p3[2] + 0.2],
+    ];
+  if (to === "dns")
+    return [
+      [p0[0] + 2.2, p0[1] + 1.4, p0[2] - 0.5],
+      [p3[0] - 1.6, p3[1] + 0.9, p3[2] + 0.3],
+    ];
+  if (to === "site")
+    return [
+      [p0[0] + 3, p0[1] + 1.2, p0[2] + 0.4],
+      [p3[0] - 2, p3[1] + 1.0, p3[2] - 0.2],
+    ];
+  if (to === "assets" || to === "backup")
+    return [
+      [p0[0] + 4, p0[1] + 2.4, p0[2] - 0.4],
+      [p3[0] - 2.6, p3[1] + 1.6, p3[2] + 0.2],
+    ];
+  if (to === "app" || to === "orphan")
+    return [
+      [p0[0] + 4, p0[1] + 3.6, p0[2] - 0.6],
+      [p3[0] - 2.8, p3[1] + 1.4, p3[2] + 0.3],
     ];
   if (to[0] === "L") {
     const i = +to[1] - 1;
@@ -268,6 +346,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   const shellAt = opts.shellAt ?? null;
   const rootAt = opts.rootAt ?? null;
   const leafAt = opts.leafAt || {};
+  const assetAt = opts.assetAt || {};
+  const cloudAt = opts.cloudAt ?? null;
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -478,12 +558,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ whois acme-corp.example", "#2CE8D5"],
-      ["NS: ns1.acme-corp.example", "#46F2A6"],
-      ["➜ dig +short MX", "#2CE8D5"],
-      ["10 mail.acme-corp.example", "#46F2A6"],
-      ["➜ dig AXFR @ns1", "#2CE8D5"],
-      ["; Transfer failed. REFUSED", "#FFC24D"],
+      ["➜ dig CNAME staging", "#2CE8D5"],
+      ["acme-staging.example-cloud", "#46F2A6"],
+      ["➜ curl acme-assets.s3…", "#2CE8D5"],
+      ["<ListBucketResult>", "#FFC24D"],
+      ["➜ aws s3 ls --no-sign", "#2CE8D5"],
+      ["db-dump.sql  41 MB", "#FF8A3D"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -663,50 +743,53 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
   const ws = buildWorkstation(A.pent, sceneName === "edge" ? 0.5 : 0.42);
 
-  /* public records / registry vault */
+  /* public records / registry vault (edge, tower, domain) */
+  let rec = null,
+    recBaseY = 0;
   const recPos = A.rec || A.registry;
-  const rec = new THREE.Group();
-  rec.position.set(recPos[0], recPos[1], recPos[2]);
-  const recMat = new THREE.MeshStandardMaterial({
-    color: C.panel,
-    roughness: 0.45,
-    metalness: 0.3,
-    emissive: C.violet,
-    emissiveIntensity: 0.4,
-    transparent: true,
-    opacity: 1,
-  });
-  solidMats.push({ m: recMat, base: 1 });
-  const cyl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.8, 0.8, 1.2, 26),
-    recMat,
-  );
-  edges(cyl, C.violet, 0.7);
-  rec.add(cyl);
-  [-0.35, 0.35].forEach((y) => {
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(0.81, 0.02, 6, 40),
-      new THREE.MeshBasicMaterial({
-        color: C.violet,
-        transparent: true,
-        opacity: 0.7,
-      }),
+  if (recPos) {
+    rec = new THREE.Group();
+    rec.position.set(recPos[0], recPos[1], recPos[2]);
+    const recMat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.45,
+      metalness: 0.3,
+      emissive: C.violet,
+      emissiveIntensity: 0.4,
+      transparent: true,
+      opacity: 1,
+    });
+    solidMats.push({ m: recMat, base: 1 });
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.8, 0.8, 1.2, 26),
+      recMat,
     );
-    band.rotation.x = Math.PI / 2;
-    band.position.y = y;
-    rec.add(band);
-  });
-  scene.add(rec);
-  disc(recPos[0], recPos[2], C.violet, 3.2, 0.26);
-  const recBaseY = recPos[1];
+    edges(cyl, C.violet, 0.7);
+    rec.add(cyl);
+    [-0.35, 0.35].forEach((y) => {
+      const band = new THREE.Mesh(
+        new THREE.TorusGeometry(0.81, 0.02, 6, 40),
+        new THREE.MeshBasicMaterial({
+          color: C.violet,
+          transparent: true,
+          opacity: 0.7,
+        }),
+      );
+      band.rotation.x = Math.PI / 2;
+      band.position.y = y;
+      rec.add(band);
+    });
+    scene.add(rec);
+    disc(recPos[0], recPos[2], C.violet, 3.2, 0.26);
+    recBaseY = recPos[1];
+  }
 
   /* firewall pane (edge + tower) */
-  let paneMat = null,
-    fw = null;
+  let paneMat = null;
   const paneBase = new THREE.Color(C.raise),
     gateColor = new THREE.Color(C.mint);
   if (A.fw) {
-    fw = new THREE.Group();
+    const fw = new THREE.Group();
     fw.position.set(A.fw[0], 0, A.fw[2]);
     fw.rotation.y = -1.35;
     fw.rotation.z = 0.1;
@@ -741,6 +824,9 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     leafNodes = [],
     ctStack = null,
     resolverNode = null;
+  let cloudBoundary = null,
+    cloudFloor = null,
+    assetNodes = [];
 
   function serverTower(pos, color) {
     const g = new THREE.Group();
@@ -888,8 +974,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     shellLine.computeLineDistances();
     scene.add(shellLine);
-  } else {
-    /* ---------- domain namespace tree ---------- */
+  } else if (sceneName === "domain") {
     nodes.ns = serverTower(A.ns, C.mint);
 
     const rmat = new THREE.MeshStandardMaterial({
@@ -1041,6 +1126,213 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       leafNodes.push(node);
       nodes[L.id] = node;
     });
+  } else {
+    /* ---------- cloud region ---------- */
+    nodes.site = serverTower(A.site, C.mint);
+
+    /* resolver octahedron */
+    const dmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.cyan,
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 1,
+    });
+    solidMats.push({ m: dmat, base: 1 });
+    const dOct = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), dmat);
+    dOct.position.set(...A.dns);
+    const de = edges(dOct, C.cyan, 0.8);
+    scene.add(dOct);
+    const dring = ring(A.dns[0], 0.04, A.dns[2], 1.0, C.cyan);
+    disc(A.dns[0], A.dns[2], C.cyan, 2.4, 0.22);
+    resolverNode = {
+      mesh: dOct,
+      edge: de,
+      ring: dring,
+      mat: dmat,
+      baseY: A.dns[1],
+    };
+    nodes.dns = resolverNode;
+
+    /* provider boundary — the platform itself is out of scope */
+    const bgeo = new THREE.BoxGeometry(7.6, 6.0, 3.8);
+    const bmesh = new THREE.Mesh(
+      bgeo,
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    bmesh.position.set(5.4, 3.15, 0.1);
+    cloudBoundary = new THREE.LineSegments(
+      new THREE.EdgesGeometry(bgeo),
+      new THREE.LineDashedMaterial({
+        color: 0x4e86c8,
+        transparent: true,
+        opacity: 0.08,
+        dashSize: 0.24,
+        gapSize: 0.18,
+      }),
+    );
+    cloudBoundary.computeLineDistances();
+    bmesh.add(cloudBoundary);
+    scene.add(bmesh);
+    cloudFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.6, 3.8),
+      new THREE.MeshBasicMaterial({
+        color: 0x0e2740,
+        transparent: true,
+        opacity: 0.18,
+        depthWrite: false,
+      }),
+    );
+    cloudFloor.rotation.x = -Math.PI / 2;
+    cloudFloor.position.set(5.4, 0.03, 0.1);
+    scene.add(cloudFloor);
+
+    /* storage buckets */
+    [
+      ["assets", C.mint],
+      ["backup", C.amber],
+    ].forEach(([id, col]) => {
+      const p = A[id];
+      const mat = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.42,
+        metalness: 0.32,
+        emissive: col,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.08,
+      });
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.58, 0.5, 1.15, 26),
+        mat,
+      );
+      body.position.set(p[0], 0.6, p[2]);
+      const edge = edges(body, col, 0.18);
+      scene.add(body);
+      const bands = [];
+      [0.32, 0.86].forEach((y) => {
+        const bm = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.08,
+        });
+        glowMats.push({ m: bm, base: 0.6 });
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(0.6, 0.022, 6, 40),
+          bm,
+        );
+        band.rotation.x = Math.PI / 2;
+        band.position.set(p[0], y, p[2]);
+        scene.add(band);
+        bands.push(bm);
+      });
+      const glow = sprite(col, 2.1, 0.55);
+      glow.position.set(p[0], 1.0, p[2]);
+      const r = ring(p[0], 0.05, p[2], 1.0, col);
+      disc(p[0], p[2], col, 2.6, 0.2);
+      const node = {
+        id,
+        col,
+        mat,
+        edge,
+        glow,
+        ring: r,
+        bands,
+        mesh: body,
+        at: assetAt[id] ?? 1e9,
+      };
+      assetNodes.push(node);
+      nodes[id] = node;
+    });
+
+    /* SaaS tenant: stacked app plates */
+    const ap = A.app;
+    const appGroup = new THREE.Group();
+    appGroup.position.set(ap[0], ap[1], ap[2]);
+    const appMat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.3,
+      emissive: C.violet,
+      emissiveIntensity: 0.05,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const appEdgeMats = [];
+    for (let i = 0; i < 3; i++) {
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.22, 1.05),
+        appMat,
+      );
+      plate.position.y = i * 0.32 - 0.32;
+      const e = edges(plate, C.violet, 0.18);
+      appEdgeMats.push(e.material);
+      appGroup.add(plate);
+    }
+    scene.add(appGroup);
+    const appGlow = sprite(C.violet, 2.4, 0.55);
+    appGlow.position.set(ap[0], ap[1], ap[2]);
+    const appRing = ring(ap[0], 0.05, ap[2], 1.2, C.violet);
+    disc(ap[0], ap[2], C.violet, 3.0, 0.2);
+    const appNode = {
+      id: "app",
+      col: C.violet,
+      mat: appMat,
+      edgeMats: appEdgeMats,
+      glow: appGlow,
+      ring: appRing,
+      mesh: appGroup,
+      baseY: ap[1],
+      at: assetAt.app ?? 1e9,
+    };
+    assetNodes.push(appNode);
+    nodes.app = appNode;
+
+    /* orphaned endpoint: dashed shell, dead until proven */
+    const op = A.orphan;
+    const orMat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.5,
+      metalness: 0.2,
+      emissive: C.orange,
+      emissiveIntensity: 0.04,
+      transparent: true,
+      opacity: 0.05,
+    });
+    const orMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), orMat);
+    orMesh.position.set(...op);
+    const orEdge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(orMesh.geometry),
+      new THREE.LineDashedMaterial({
+        color: C.orange,
+        transparent: true,
+        opacity: 0.2,
+        dashSize: 0.13,
+        gapSize: 0.1,
+      }),
+    );
+    orEdge.computeLineDistances();
+    orMesh.add(orEdge);
+    scene.add(orMesh);
+    const orGlow = sprite(C.orange, 2.2, 0.5);
+    orGlow.position.set(...op);
+    const orRing = ring(op[0], 0.05, op[2], 1.1, C.orange);
+    disc(op[0], op[2], C.orange, 2.8, 0.16);
+    const orNode = {
+      id: "orphan",
+      col: C.orange,
+      mat: orMat,
+      edge: orEdge,
+      glow: orGlow,
+      ring: orRing,
+      mesh: orMesh,
+      at: assetAt.orphan ?? 1e9,
+      warn: true,
+    };
+    assetNodes.push(orNode);
+    nodes.orphan = orNode;
   }
 
   /* event visuals */
@@ -1106,7 +1398,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   /* HTML labels — measured once, faded by depth, de-collided by real box overlap */
   const nodeLbls = S.labels.map((n) => {
     const el = document.createElement("span");
-    el.className = "n-label" + (n.leaf ? " leaf" : "");
+    el.className = "n-label" + (n.leaf || n.asset ? " leaf" : "");
     el.textContent = n.t;
     el.style.borderLeftColor = hex(n.c);
     labelsEl.appendChild(el);
@@ -1183,12 +1475,16 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     return { x: (proj.x * 0.5 + 0.5) * W, y: (-proj.y * 0.5 + 0.5) * H };
   }
 
-  /* quiet by default: undiscovered names stay hidden, minor nodes stay faint */
   function labelAlpha(n, T) {
     if (n.leaf) {
       const p = clamp01((T - (leafAt[n.id] ?? 1e9)) / 0.7);
       if (p < 0.35) return 0;
       return focusId === n.id ? 1 : 0.5 + 0.25 * p;
+    }
+    if (n.asset) {
+      const p = clamp01((T - (assetAt[n.id] ?? 1e9)) / 0.7);
+      if (p < 0.35) return 0;
+      return focusId === n.id ? 1 : 0.5 + 0.3 * p;
     }
     if (n.layer !== undefined) {
       const p = clamp01((T - (revealAt[n.layer] ?? 1e9)) / 0.7);
@@ -1325,6 +1621,44 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
   }
 
+  function updateCloud(T, time, drift) {
+    const cp = cloudAt === null ? 1 : clamp01((T - cloudAt) / 1);
+    cloudBoundary.material.opacity = (0.06 + 0.22 * cp) * glowK;
+    cloudFloor.material.opacity = (0.08 + 0.16 * cp) * (xray ? 0.4 : 1);
+
+    assetNodes.forEach((n) => {
+      const p = clamp01((T - n.at) / 0.7);
+      const f = focusId === n.id ? 0.35 : 0;
+      const warn =
+        n.warn && p > 0.9 && drift
+          ? (Math.sin(time * 2.6) * 0.5 + 0.5) * 0.25
+          : 0;
+      n.mat.opacity = (0.06 + 0.86 * p) * (xray ? 0.3 : 1);
+      n.mat.emissiveIntensity = (0.04 + 0.5 * p + f + warn) * glowK;
+      if (n.edge) n.edge.material.opacity = 0.18 + 0.6 * p + f * 0.4;
+      if (n.edgeMats)
+        n.edgeMats.forEach((m) => {
+          m.opacity = 0.18 + 0.6 * p + f * 0.4;
+        });
+      n.bands?.forEach((m) => {
+        m.opacity = (0.08 + 0.5 * p) * glowK;
+      });
+      n.glow.visible = p > 0.02;
+      n.glow.material.opacity = (0.45 * p + f * 0.35 + warn * 0.4) * glowK;
+      n.ring.material.opacity = (0.12 + 0.4 * p + f * 0.3) * glowK;
+      if (drift) {
+        if (n.id === "app")
+          n.mesh.position.y = n.baseY + Math.sin(time * 0.9) * 0.09;
+        else n.mesh.rotation.y += n.warn ? 0.004 : 0.002;
+      }
+    });
+    if (drift) {
+      resolverNode.mesh.position.y =
+        resolverNode.baseY + Math.sin(time * 1.1) * 0.1;
+      resolverNode.mesh.rotation.y += 0.005;
+    }
+  }
+
   const pktLabels = [];
   function render(T, time) {
     const drift = driftOn && !reduced;
@@ -1332,7 +1666,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       dust.forEach((p) => {
         p.rotation.y += p.userData.dir * 0.0005;
       });
-      rec.position.y = recBaseY + Math.sin(time * 0.8) * 0.12;
+      if (rec) rec.position.y = recBaseY + Math.sin(time * 0.8) * 0.12;
       ws.spill.material.opacity = (0.34 + Math.sin(time * 2.2) * 0.07) * glowK;
     }
     if (paneMat) {
@@ -1343,15 +1677,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     tickKeys(time);
     if (sceneName === "tower") updateTower(T);
     if (sceneName === "domain") updateDomain(T, time, drift);
-    if (nodes.web)
-      nodes.web.leds.forEach((l) => {
-        l.material.emissiveIntensity = (0.7 + Math.sin(time * 3) * 0.3) * glowK;
-      });
-    if (nodes.ns)
-      nodes.ns.leds.forEach((l) => {
-        l.material.emissiveIntensity =
-          (0.7 + Math.sin(time * 2.4) * 0.3) * glowK;
-      });
+    if (sceneName === "cloud") updateCloud(T, time, drift);
+    ["web", "ns", "site"].forEach((k) => {
+      if (nodes[k]?.leds)
+        nodes[k].leds.forEach((l) => {
+          l.material.emissiveIntensity =
+            (0.7 + Math.sin(time * 2.6) * 0.3) * glowK;
+        });
+    });
 
     pktLabels.length = 0;
     for (const v of visuals) {
@@ -1544,6 +1877,8 @@ function build2D(mount, labelsEl, events, opts) {
   const revealAt = opts.revealAt || [],
     leafAt = opts.leafAt || {},
     rootAt = opts.rootAt ?? 0;
+  const assetAt = opts.assetAt || {},
+    cloudAt = opts.cloudAt ?? 0;
   labelsEl.style.display = "none";
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -1624,7 +1959,39 @@ function build2D(mount, labelsEl, events, opts) {
         });
   };
 
-  if (sceneName === "domain") {
+  let regionRect = null;
+  if (sceneName === "cloud") {
+    regionRect = el("rect", {
+      x: 430,
+      y: 110,
+      width: 520,
+      height: 400,
+      rx: 18,
+      fill: "#0E2740",
+      "fill-opacity": 0.2,
+      stroke: "#4E86C8",
+      "stroke-opacity": 0.25,
+      "stroke-dasharray": "8 7",
+      "stroke-width": 1.5,
+    });
+    const rt = el("text", {
+      x: 690,
+      y: 100,
+      fill: "#8FA9C4",
+      "font-size": 12,
+      "text-anchor": "middle",
+      "font-family": "JetBrains Mono, monospace",
+    });
+    rt.textContent = "CLOUD REGION";
+    box("pent", 110, 400, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(110, 400);
+    box("dns", 280, 300, 130, 52, "RESOLVER", C.cyan);
+    box("site", 300, 470, 130, 80, "ACME WEB", C.mint);
+    box("assets", 540, 420, 140, 90, "acme-assets", C.mint);
+    box("backup", 720, 420, 140, 90, "acme-backup", C.amber);
+    box("app", 560, 200, 150, 70, "SaaS TENANT", C.violet);
+    box("orphan", 800, 200, 150, 70, "ORPHAN", C.orange);
+  } else if (sceneName === "domain") {
     box("pent", 120, 400, 130, 80, "PENTESTER", C.cyan);
     pentKeys(120, 400);
     box("resolver", 300, 300, 140, 52, "RESOLVER", C.cyan);
@@ -1748,6 +2115,17 @@ function build2D(mount, labelsEl, events, opts) {
     glowK = 1,
     dustK = 0.7,
     xray = false;
+  const fade = (id, p) => {
+    nodes[id].r.setAttribute(
+      "fill-opacity",
+      (0.08 + 0.7 * p) * (xray ? 0.3 : 1),
+    );
+    nodes[id].r.setAttribute("stroke-opacity", 0.18 + 0.72 * p);
+    nodes[id].t.setAttribute(
+      "opacity",
+      labelsOn && p > 0.35 ? 0.35 + 0.6 * p : 0,
+    );
+  };
   function render(T) {
     if (sceneName === "tower")
       LAYERS.forEach((L, i) => {
@@ -1767,19 +2145,19 @@ function build2D(mount, labelsEl, events, opts) {
       );
       LEAVES.forEach((L) => {
         const p = clamp01((T - (leafAt[L.id] ?? 1e9)) / 0.7);
-        nodes[L.id].r.setAttribute(
-          "fill-opacity",
-          (0.06 + 0.7 * p) * (xray ? 0.3 : 1),
-        );
-        nodes[L.id].r.setAttribute("stroke-opacity", 0.16 + 0.7 * p);
-        nodes[L.id].t.setAttribute(
-          "opacity",
-          labelsOn && p > 0.35 ? 0.35 + 0.6 * p : 0,
-        );
+        fade(L.id, p);
         svg
           .querySelector(".branch-" + L.id)
           ?.setAttribute("stroke-opacity", 0.06 + 0.55 * p);
       });
+    }
+    if (sceneName === "cloud") {
+      const cp = clamp01((T - cloudAt) / 1);
+      regionRect.setAttribute("stroke-opacity", 0.08 + 0.25 * cp);
+      regionRect.setAttribute("fill-opacity", 0.06 + 0.16 * cp);
+      ["assets", "backup", "app", "orphan"].forEach((id) =>
+        fade(id, clamp01((T - (assetAt[id] ?? 1e9)) / 0.7)),
+      );
     }
     for (const v of visuals) {
       const ev = v.ev;
