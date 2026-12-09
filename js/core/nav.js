@@ -22,7 +22,7 @@ const NAV = [
     items: [
       { label: "Domain Information", href: "pages/domain-information.html" },
       { label: "Cloud Resources", href: "pages/cloud-resources.html" },
-      { label: "Staff" },
+      { label: "Staff", href: "pages/staff.html" },
     ],
   },
   {
