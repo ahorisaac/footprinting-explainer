@@ -50,18 +50,26 @@ export function initSceneLab() {
   };
   const persist = () => {
     const out = {};
-    sliders.forEach((s) => (out[s.id] = +$(s.id).value));
-    toggles.forEach(
-      (t) => (out[t.id] = $(t.id).getAttribute("aria-checked") === "true"),
-    );
+    sliders.forEach((s) => {
+      const el = $(s.id);
+      if (el) out[s.id] = +el.value;
+    });
+    toggles.forEach((t) => {
+      const el = $(t.id);
+      if (el) out[t.id] = el.getAttribute("aria-checked") === "true";
+    });
     localStorage.setItem(KEY, JSON.stringify(out));
   };
   const applyAll = () => {
     if (!stage) return;
-    sliders.forEach((s) => s.apply(stage, +$(s.id).value));
-    toggles.forEach((t) =>
-      t.apply(stage, $(t.id).getAttribute("aria-checked") === "true"),
-    );
+    sliders.forEach((s) => {
+      const el = $(s.id);
+      if (el) s.apply(stage, +el.value);
+    });
+    toggles.forEach((t) => {
+      const el = $(t.id);
+      if (el) t.apply(stage, el.getAttribute("aria-checked") === "true");
+    });
   };
 
   sliders.forEach((s) => {
@@ -69,14 +77,13 @@ export function initSceneLab() {
       out = $(s.id + "-v");
     if (!el) return;
     el.value = saved[s.id] ?? s.def;
-    out.textContent = s.fmt(+el.value);
+    if (out) out.textContent = s.fmt(+el.value);
     paintRange(el);
     el.addEventListener("input", () => {
       const v = +el.value;
-      out.textContent = s.fmt(v);
+      if (out) out.textContent = s.fmt(v);
       paintRange(el);
-      stage?.[s.apply.name] ? null : s.apply(stage, v);
-      if (stage) s.apply(stage, v);
+      if (stage) s.apply(stage, v); // safe before the scene boots
       persist();
     });
   });
@@ -96,9 +103,12 @@ export function initSceneLab() {
 
   $("lab-reset")?.addEventListener("click", () => {
     const z = $("lab-zoom");
-    z.value = 1;
-    $("lab-zoom-v").textContent = "1.00×";
-    paintRange(z);
+    if (z) {
+      z.value = 1;
+      const o = $("lab-zoom-v");
+      if (o) o.textContent = "1.00×";
+      paintRange(z);
+    }
     stage?.setZoom(1);
     stage?.resetCamera();
     persist();
