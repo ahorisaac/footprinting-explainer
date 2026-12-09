@@ -1,10 +1,10 @@
-/* Lesson 01 · Enumeration Principles
-   Story: Acme Corp, authorized test. Three acts → three principles. */
+/* Lesson 01 · Enumeration Principles — Acme Corp, authorized test. */
 import { initNav } from "../core/nav.js";
 import { initTooltips, initTopbar, initReveal, toast } from "../core/ui.js";
 import { audio } from "../core/audio.js";
 import { Terminal } from "../core/terminal.js";
 import { initTour } from "../core/tour.js";
+import { initSceneLab } from "../core/scene-lab.js";
 import { createStage } from "../core/stage.js";
 
 window.__TRACE_READY = true;
@@ -17,11 +17,11 @@ const COL = {
   red: 0xff5470,
 };
 
-/* ---------- timeline: one idea per step ---------- */
 const STEPS = [
   {
     title: "Briefing",
     dur: 6,
+    focus: null,
     term: {
       cmd: "# scope: acme-corp.example · written authorization ✔",
       outAt: 3.4,
@@ -45,6 +45,7 @@ const STEPS = [
   {
     title: "Look past the surface",
     dur: 9,
+    focus: "web",
     term: {
       cmd: "curl -sI https://acme-corp.example",
       outAt: 12.2,
@@ -69,6 +70,7 @@ const STEPS = [
     title: "The hidden clue",
     dur: 7,
     hl: [2],
+    focus: "web",
     feed: '<strong>PHP 7.4</strong> is <button class="term" data-term="eol">end-of-life</button>: no more patches. The homepage hides it; the headers don\u2019t.',
     pent: { ex: 1, why: "Still just one request in their log." },
     target: {
@@ -82,6 +84,7 @@ const STEPS = [
   {
     title: "Silence is data",
     dur: 9,
+    focus: "fw",
     term: {
       cmd: "curl -sI --max-time 5 https://dev.acme-corp.example",
       outAt: 29.6,
@@ -108,6 +111,7 @@ const STEPS = [
   {
     title: "Read the silence",
     dur: 7,
+    focus: "fw",
     feed: '<button class="term" data-term="filtered">Silence</button> means <strong>filtered</strong>. Refused means closed. A reply means alive. Three different clues.',
     pent: { ex: 3, why: "Loud, but legal — it\u2019s inside the scope." },
     target: {
@@ -121,6 +125,7 @@ const STEPS = [
   {
     title: "Ask elsewhere",
     dur: 9,
+    focus: "rec",
     term: {
       cmd: "whois acme-corp.example",
       outAt: 44.1,
@@ -144,6 +149,7 @@ const STEPS = [
   {
     title: "Debrief",
     dur: 7,
+    focus: null,
     feed: "Three questions beat a hundred tools: <strong>What do I see? What is hidden? Where else can I look?</strong>",
     pent: { ex: 1, why: "Notebook full. Exposure low." },
     target: {
@@ -157,6 +163,7 @@ const STEPS = [
   {
     title: "Pentester rule #1",
     dur: 5,
+    focus: "pent",
     feed: "<strong>Pentester rule #1 — enumerate with questions, not just tools.</strong> Log every answer, including the silences.",
     pent: { ex: 1, why: "Ready for Lesson 02: the methodology." },
     target: {
@@ -174,7 +181,6 @@ STEPS.forEach((s) => {
 });
 const DURATION = acc;
 
-/* packet + effect events (absolute seconds, scrub-safe) */
 const EVENTS = [
   {
     k: "packet",
@@ -235,19 +241,17 @@ const EVENTS = [
   { k: "pulse", t0: 49.2, at: "rec", color: COL.violet, snd: "tick" },
 ];
 
-/* ---------- boot shared shell ---------- */
 initNav();
 initTooltips();
 initTopbar();
+const lab = initSceneLab();
 
-/* ---------- mission log ---------- */
 const feedEl = document.getElementById("feed");
 const fmt = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 STEPS.forEach((s, i) => {
   const li = document.createElement("li");
-  li.innerHTML = `<button class="feed-line" data-t="${s.start}">
-    <span class="f-num">${String(i + 1).padStart(2, "0")}</span>
+  li.innerHTML = `<button class="feed-line"><span class="f-num">${String(i + 1).padStart(2, "0")}</span>
     <span class="f-time">${fmt(s.start)}</span><span class="f-text">${s.feed}</span></button>`;
   li.querySelector("button").addEventListener("click", () => {
     seek(s.start + 0.001);
@@ -257,10 +261,8 @@ STEPS.forEach((s, i) => {
 });
 const feedLis = [...feedEl.children];
 
-/* ---------- terminal ---------- */
 const terminal = new Terminal(document.getElementById("terminal-slot"), STEPS);
 
-/* ---------- playback state ---------- */
 const prefs = JSON.parse(localStorage.getItem("trace.prefs") || "{}");
 const state = {
   T: 0,
@@ -271,18 +273,6 @@ const state = {
   scrubbing: false,
   stepIdx: -1,
 };
-const savePrefs = () =>
-  localStorage.setItem(
-    "trace.prefs",
-    JSON.stringify({
-      speed: state.speed,
-      labels: swLabels.getAttribute("aria-checked") === "true",
-      trails: swTrails.getAttribute("aria-checked") === "true",
-      drift: swDrift.getAttribute("aria-checked") === "true",
-      quality: qEco.classList.contains("on") ? "eco" : "high",
-    }),
-  );
-
 const $ = (id) => document.getElementById(id);
 const scrubber = $("scrubber"),
   timeEl = $("time"),
@@ -294,17 +284,30 @@ const scrubber = $("scrubber"),
   swLabels = $("sw-labels"),
   swTrails = $("sw-trails"),
   swDrift = $("sw-drift"),
+  swOrbit = $("sw-orbit"),
   qHigh = $("q-high"),
   qEco = $("q-eco");
 scrubber.max = DURATION;
 speedSel.value = String(state.speed);
+
+const savePrefs = () =>
+  localStorage.setItem(
+    "trace.prefs",
+    JSON.stringify({
+      speed: state.speed,
+      labels: swLabels.getAttribute("aria-checked") === "true",
+      trails: swTrails.getAttribute("aria-checked") === "true",
+      drift: swDrift.getAttribute("aria-checked") === "true",
+      orbit: swOrbit.getAttribute("aria-checked") === "true",
+      quality: qEco.classList.contains("on") ? "eco" : "high",
+    }),
+  );
 
 const stepAt = (T) => {
   let i = 0;
   while (i < STEPS.length - 1 && T >= STEPS[i + 1].start) i++;
   return i;
 };
-
 function paintPlay() {
   playIcon.setAttribute(
     "href",
@@ -344,7 +347,6 @@ function seek(t) {
   paintPlay();
 }
 
-/* ---------- DOM sync (only writes on change) ---------- */
 const pentMeter = $("pent-meter"),
   pentLevel = $("pent-level"),
   pentWhy = $("pent-why"),
@@ -361,11 +363,11 @@ const bump = (el) => {
   void el.offsetWidth;
   el.classList.add("bump");
 };
+let stage = null;
 
 function syncDom(T, force = false) {
   const i = stepAt(T),
     s = STEPS[i];
-  /* time + scrubber every frame (cheap) */
   if (!state.scrubbing) {
     scrubber.value = T;
     scrubber.style.setProperty("--fill", (T / DURATION) * 100 + "%");
@@ -374,11 +376,10 @@ function syncDom(T, force = false) {
   if (timeEl.textContent !== tStr) timeEl.textContent = tStr;
 
   if (i !== state.stepIdx || force) {
-    const prevIdx = state.stepIdx;
+    const prev = state.stepIdx;
     state.stepIdx = i;
     stepChip.textContent = `${String(i + 1).padStart(2, "0")}/${String(STEPS.length).padStart(2, "0")}`;
     stepTitle.textContent = s.title;
-    /* actors */
     pentMeter.className = "meter ex-" + s.pent.ex;
     pentLevel.textContent = LEVELS[s.pent.ex];
     pentWhy.textContent = s.pent.why;
@@ -386,12 +387,12 @@ function syncDom(T, force = false) {
     tState.textContent = s.target.state;
     tText.textContent = s.target.text;
     tLog.textContent = "log: " + s.target.log;
-    if (prevIdx !== -1 && prevIdx !== i) {
+    stage?.setFocus(s.focus);
+    if (prev !== -1 && prev !== i) {
       bump(actorPent);
       bump(actorTarget);
       if (state.playing) audio.play("tick");
     }
-    /* feed highlight + gentle autoscroll */
     feedLis.forEach((li, k) => {
       li.classList.toggle("now", k === i);
       li.classList.toggle("done", k < i);
@@ -401,7 +402,6 @@ function syncDom(T, force = false) {
       top: li.offsetTop - feedEl.clientHeight / 2 + li.clientHeight / 2,
       behavior: REDUCED ? "auto" : "smooth",
     });
-    /* study cards light up as principles get proven */
     pCards.forEach((c) => {
       const n = +c.dataset.principle;
       c.classList.toggle("lit", T >= STEPS[{ 1: 1, 2: 3, 3: 5 }[n]].start);
@@ -409,9 +409,9 @@ function syncDom(T, force = false) {
     ruleBanner.classList.toggle("lit", i === STEPS.length - 1);
   }
   terminal.render(T, s);
+  stage?.setTyping(terminal.typing(T));
 }
 
-/* ---------- per-frame tick: advance T, fire event sounds ---------- */
 function tick(dt) {
   if (state.playing) {
     state.T += dt * state.speed;
@@ -430,7 +430,6 @@ function tick(dt) {
   return state.T;
 }
 
-/* ---------- deck wiring ---------- */
 playBtn.addEventListener("click", () => {
   state.playing ? pause() : play();
   audio.play("click");
@@ -464,9 +463,9 @@ speedSel.addEventListener("change", () => {
   savePrefs();
 });
 
-let stage = null;
 function bindSwitch(btn, apply, def) {
-  const init = prefs[btn.id.replace("sw-", "")] ?? def;
+  const key = btn.id.replace("sw-", "");
+  const init = prefs[key] ?? def;
   btn.setAttribute("aria-checked", init);
   apply(init);
   btn.addEventListener("click", () => {
@@ -479,7 +478,9 @@ function bindSwitch(btn, apply, def) {
 }
 bindSwitch(swLabels, (b) => stage?.setLabels(b), true);
 bindSwitch(swTrails, (b) => stage?.setTrails(b), true);
-bindSwitch(swDrift, (b) => stage?.setDrift(b), !REDUCED);
+bindSwitch(swDrift, (b) => stage?.setDrift(b), true); // ambient life ON
+bindSwitch(swOrbit, (b) => stage?.setOrbit(b), false); // camera spin OFF
+
 function setQuality(q) {
   qHigh.classList.toggle("on", q === "high");
   qEco.classList.toggle("on", q === "eco");
@@ -498,11 +499,10 @@ qEco.addEventListener("click", () => {
 });
 $("cam-reset").addEventListener("click", () => {
   stage?.resetCamera();
-  toast(stage?.mode === "2d" ? "Camera is fixed in 2D mode." : "Camera reset.");
+  toast(stage?.mode === "2d" ? "View reset (2D mode)." : "Camera reset.");
   audio.play("click");
 });
 
-/* ---------- quiz ---------- */
 let score = 0,
   answered = 0;
 const scoreEl = $("quiz-score");
@@ -513,8 +513,7 @@ document.querySelectorAll(".q").forEach((q) => {
       if (q.dataset.done) return;
       q.dataset.done = "1";
       answered++;
-      const pick = btn.dataset.opt,
-        good = pick === correct;
+      const good = btn.dataset.opt === correct;
       q.querySelectorAll("[data-opt]").forEach((b) => {
         b.disabled = true;
         if (b.dataset.opt === correct) b.classList.add("good");
@@ -547,14 +546,6 @@ $("quiz-reset").addEventListener("click", () => {
   });
   audio.play("click");
 });
-
-/* ---------- next lesson (locked) ---------- */
-$("next-lesson").addEventListener("click", (e) => {
-  e.preventDefault();
-  toast("Lesson 02 is in the lab — the sidebar lights up when it ships.");
-});
-
-/* ---------- actor art: playful feedback ---------- */
 document.querySelectorAll(".actor-art").forEach((a) =>
   a.addEventListener("click", () => {
     bump(a.closest(".actor"));
@@ -562,7 +553,6 @@ document.querySelectorAll(".actor-art").forEach((a) =>
   }),
 );
 
-/* ---------- keyboard ---------- */
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input,select,textarea,button,a")) return;
   if (e.code === "Space") {
@@ -576,7 +566,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "f") $("fs-toggle").click();
 });
 
-/* ---------- tour (pauses playback while guiding) ---------- */
 let wasPlaying = false;
 initTour({
   onOpen() {
@@ -588,25 +577,26 @@ initTour({
   },
 });
 
-/* ---------- stage + loop ---------- */
 (async () => {
   stage = await createStage($("viewport"), $("stage-labels"), EVENTS, {
+    scene: "edge",
     reducedMotion: REDUCED,
   });
   $("vp-mode").textContent =
     stage.mode === "3d"
       ? "LIVE BLUEPRINT · ACME EDGE"
       : "2D FALLBACK · WEBGL UNAVAILABLE";
-  /* re-apply current switch/quality state to the fresh stage */
   stage.setLabels(swLabels.getAttribute("aria-checked") === "true");
   stage.setTrails(swTrails.getAttribute("aria-checked") === "true");
   stage.setDrift(swDrift.getAttribute("aria-checked") === "true");
+  stage.setOrbit(swOrbit.getAttribute("aria-checked") === "true");
   stage.setQuality(qEco.classList.contains("on") ? "eco" : "high");
+  stage.setFocus(STEPS[stepAt(state.T)].focus);
+  lab.attach(stage);
   stage.startLoop(tick);
   addEventListener("pagehide", () => stage.dispose(), { once: true });
 })();
 
-/* ---------- first paint + gentle autostart ---------- */
 syncDom(0, true);
 paintPlay();
 initReveal();
