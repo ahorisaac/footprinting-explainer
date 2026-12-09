@@ -5,6 +5,7 @@ import { audio } from "../core/audio.js";
 import { Terminal } from "../core/terminal.js";
 import { initTour } from "../core/tour.js";
 import { initSceneLab } from "../core/scene-lab.js";
+import { initAnatomy } from "../core/anatomy.js";
 import { createStage } from "../core/stage.js";
 
 window.__TRACE_READY = true;
@@ -245,6 +246,7 @@ initNav();
 initTooltips();
 initTopbar();
 const lab = initSceneLab();
+const anatomy = initAnatomy(STEPS);
 
 const feedEl = document.getElementById("feed");
 const fmt = (s) =>
@@ -409,6 +411,7 @@ function syncDom(T, force = false) {
     ruleBanner.classList.toggle("lit", i === STEPS.length - 1);
   }
   terminal.render(T, s);
+  anatomy.render(T);
   stage?.setTyping(terminal.typing(T));
 }
 
@@ -478,8 +481,8 @@ function bindSwitch(btn, apply, def) {
 }
 bindSwitch(swLabels, (b) => stage?.setLabels(b), true);
 bindSwitch(swTrails, (b) => stage?.setTrails(b), true);
-bindSwitch(swDrift, (b) => stage?.setDrift(b), true); // ambient life ON
-bindSwitch(swOrbit, (b) => stage?.setOrbit(b), false); // camera spin OFF
+bindSwitch(swDrift, (b) => stage?.setDrift(b), true);
+bindSwitch(swOrbit, (b) => stage?.setOrbit(b), false);
 
 function setQuality(q) {
   qHigh.classList.toggle("on", q === "high");
