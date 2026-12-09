@@ -1,4 +1,4 @@
-/* ============ Shared lesson components (both pages) ============ */
+/* ============ Shared lesson components (all pages) ============ */
 
 .lesson-head {
   margin-bottom: 18px;
@@ -36,7 +36,7 @@
 .terminal.floating {
   position: fixed;
   z-index: 60;
-  width: min(640px, calc(100vw - 24px));
+  width: min(660px, calc(100vw - 24px));
   border-color: var(--hot);
   box-shadow:
     0 24px 70px rgba(0, 0, 0, 0.65),
@@ -113,7 +113,7 @@
 .t-body {
   padding: 12px 16px 14px;
   font: 400 13px/1.75 var(--mono);
-  max-height: 180px;
+  max-height: 184px;
   overflow-y: auto;
 }
 .t-prompt {
@@ -193,6 +193,82 @@
   border-radius: 5px;
   padding: 0 6px;
   box-shadow: inset 0 0 0 1px rgba(255, 194, 77, 0.35);
+}
+
+/* ---------- command anatomy ---------- */
+.anatomy {
+  margin-top: 16px;
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: linear-gradient(
+    135deg,
+    rgba(45, 125, 255, 0.07),
+    rgba(12, 30, 46, 0.75)
+  );
+}
+.anatomy .sec-head {
+  margin: 0 0 10px;
+}
+.anatomy .sec-head .kicker {
+  margin: 0;
+}
+.anatomy-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.anatomy-idle {
+  font-size: 13px;
+  color: var(--dim);
+}
+.tok {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 270px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  transition:
+    border-color 0.2s,
+    transform 0.2s var(--ease);
+}
+.tok:hover {
+  border-color: var(--hot);
+  transform: translateY(-2px);
+}
+.tok code {
+  font: 600 12px var(--mono);
+  color: var(--cyan);
+  background: none;
+  padding: 0;
+  word-break: break-all;
+}
+.tok em {
+  font-style: normal;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--mist);
+}
+.tok.lead {
+  border-color: rgba(44, 232, 213, 0.4);
+  background: rgba(44, 232, 213, 0.07);
+}
+.tok.lead code {
+  color: var(--mint);
+}
+.tok.pipe {
+  max-width: 150px;
+  background: rgba(157, 123, 255, 0.08);
+  border-color: rgba(157, 123, 255, 0.35);
+}
+.tok.pipe code {
+  color: var(--violet);
+}
+.tok.comment code {
+  color: var(--dim);
 }
 
 /* ---------- stage ---------- */
@@ -492,6 +568,11 @@
   height: 5px;
   background: rgba(96, 148, 220, 0.5);
 }
+.n-label.leaf {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  color: var(--ice);
+}
 .p-label {
   color: var(--ice);
   font-weight: 600;
@@ -536,7 +617,7 @@
   pointer-events: none;
 }
 
-/* ---------- scene lab (always visible) ---------- */
+/* ---------- scene lab ---------- */
 .scene-lab {
   display: flex;
   align-items: center;
@@ -1002,7 +1083,6 @@ input[type="range"]::-moz-range-track {
   color: var(--mist);
 }
 
-/* pager + footer */
 .pager {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1143,6 +1223,9 @@ input[type="range"]::-moz-range-track {
   }
   .lab-title {
     flex-basis: 100%;
+  }
+  .tok {
+    max-width: 100%;
   }
 }
 @media (max-width: 480px) {
