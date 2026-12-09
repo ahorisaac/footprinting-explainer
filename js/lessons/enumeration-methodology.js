@@ -5,6 +5,7 @@ import { audio } from "../core/audio.js";
 import { Terminal } from "../core/terminal.js";
 import { initTour } from "../core/tour.js";
 import { initSceneLab } from "../core/scene-lab.js";
+import { initAnatomy } from "../core/anatomy.js";
 import { createStage, LAYERS } from "../core/stage.js";
 
 window.__TRACE_READY = true;
@@ -19,7 +20,6 @@ const COL = {
   ice: 0xe9f4ff,
 };
 
-/* when each layer becomes known (packet lands) */
 const REVEAL = [11.8, 21.1, 29.8, 38.1, 46.8, 56.6];
 const SHELL_AT = 33.2;
 
@@ -250,7 +250,6 @@ const EVENTS = [
     snd: "reply",
   },
   { k: "pulse", t0: 11.8, at: "L1", color: COL.cyan, snd: "gate" },
-
   {
     k: "packet",
     t0: 17.4,
@@ -274,7 +273,6 @@ const EVENTS = [
     snd: "reply",
   },
   { k: "pulse", t0: 21.1, at: "L2", color: COL.blue, snd: "gate" },
-
   {
     k: "packet",
     t0: 26.2,
@@ -296,7 +294,6 @@ const EVENTS = [
     snd: "reply",
   },
   { k: "pulse", t0: 29.8, at: "L3", color: COL.mint, snd: "gate" },
-
   {
     k: "packet",
     t0: 34.6,
@@ -318,7 +315,6 @@ const EVENTS = [
     snd: "reply",
   },
   { k: "pulse", t0: 38.1, at: "L4", color: COL.violet, snd: "gate" },
-
   {
     k: "packet",
     t0: 43.4,
@@ -340,7 +336,6 @@ const EVENTS = [
     snd: "reply",
   },
   { k: "pulse", t0: 46.8, at: "L5", color: COL.amber, snd: "gate" },
-
   {
     k: "packet",
     t0: 53.2,
@@ -362,7 +357,6 @@ const EVENTS = [
     snd: "reply",
   },
   { k: "pulse", t0: 56.6, at: "L6", color: COL.ice, snd: "gate" },
-
   ...LAYERS.map((L, i) => ({
     k: "pulse",
     t0: 60.4 + i * 0.5,
@@ -377,6 +371,7 @@ initNav();
 initTooltips();
 initTopbar();
 const lab = initSceneLab();
+const anatomy = initAnatomy(STEPS);
 
 const feedEl = document.getElementById("feed");
 const fmt = (s) =>
@@ -512,7 +507,6 @@ function syncDom(T, force = false) {
   const tStr = `${fmt(T)} / ${fmt(DURATION)}`;
   if (timeEl.textContent !== tStr) timeEl.textContent = tStr;
 
-  /* live clue ledger */
   let climb = 0;
   lgCards.forEach((c, k) => {
     const found = T >= REVEAL[k];
@@ -561,6 +555,7 @@ function syncDom(T, force = false) {
     ruleBanner.classList.toggle("lit", i === STEPS.length - 1);
   }
   terminal.render(T, s);
+  anatomy.render(T);
   stage?.setTyping(terminal.typing(T));
 }
 
@@ -655,7 +650,6 @@ $("cam-reset").addEventListener("click", () => {
   audio.play("click");
 });
 
-/* ledger cards jump the timeline to their layer */
 lgCards.forEach((c, k) => {
   c.tabIndex = 0;
   c.style.cursor = "pointer";
@@ -718,9 +712,7 @@ $("quiz-reset").addEventListener("click", () => {
 });
 $("next-lesson").addEventListener("click", (e) => {
   e.preventDefault();
-  toast(
-    "Lesson 03 · Domain Information is in the lab — the sidebar lights up when it ships.",
-  );
+  toast("Lesson 03 · Domain Information is live — open it from the sidebar.");
 });
 document.querySelectorAll(".actor-art").forEach((a) =>
   a.addEventListener("click", () => {
