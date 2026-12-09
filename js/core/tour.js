@@ -12,17 +12,22 @@ const STEPS = [
     sel: "#terminal",
     alt: "#term-restore",
     title: "The command",
-    body: "Watch it type in real time. Drag the title bar to detach it, ⧉ copies, — hides it. The top-bar chip brings it back.",
+    body: "Watch it type in real time — the pentester\u2019s keyboard presses along. Drag the title bar to detach, ⧉ copies, — hides it.",
   },
   {
     sel: "#viewport",
-    title: "The wire",
-    body: "Drag to orbit, scroll to zoom. Each glowing packet is a real request — green replies mean proof of life.",
+    title: "The live blueprint",
+    body: "Drag to orbit, scroll to zoom. It never spins on its own: turn on Orbit only if you want a slow turntable.",
+  },
+  {
+    sel: "#scene-lab",
+    title: "Scene lab",
+    body: "Nine live tools: Glow, Dust, Light, Zoom, Grid, X-ray, Reset view and Snapshot. X-ray makes every device see-through.",
   },
   {
     sel: "#deck",
     title: "Mission control",
-    body: "Play, pause, stop, step, scrub and speed. Toggle Labels, Trails and camera Drift; Eco mode saves battery.",
+    body: "Play, pause, stop, step, scrub and speed. Labels, Trails, Drift (ambient life) and Orbit (camera spin) are separate.",
   },
   {
     sel: "#feed",
@@ -32,7 +37,7 @@ const STEPS = [
   {
     sel: "#study",
     title: "Make it stick",
-    body: "Principle cards, memory hooks and a two-question checkpoint. Cards glow as the simulation proves each principle.",
+    body: "Cards, memory hooks and a checkpoint quiz. They light up as the simulation proves each idea.",
   },
   {
     sel: "#sound-toggle",
@@ -55,11 +60,11 @@ export function initTour({ onOpen, onClose } = {}) {
     active = false,
     target = null;
 
-  function pick(sel, alt) {
+  const pick = (sel, alt) => {
     const el = document.querySelector(sel);
     if (el && el.getClientRects().length && !el.hidden) return el;
     return alt ? document.querySelector(alt) : null;
-  }
+  };
   function place() {
     if (!active || !target) return;
     const r = target.getBoundingClientRect();
@@ -71,7 +76,7 @@ export function initTour({ onOpen, onClose } = {}) {
     });
     const pw = pop.offsetWidth,
       ph = pop.offsetHeight;
-    let x = Math.min(Math.max(12, r.left), innerWidth - pw - 12);
+    const x = Math.min(Math.max(12, r.left), innerWidth - pw - 12);
     let y = r.bottom + 16;
     if (y + ph > innerHeight - 12) y = Math.max(12, r.top - ph - 16);
     pop.style.left = x + "px";
@@ -131,6 +136,5 @@ export function initTour({ onOpen, onClose } = {}) {
     if (e.key === "ArrowLeft" && idx > 0) show(idx - 1);
   });
 
-  /* first visit: gentle auto-offer */
   if (!localStorage.getItem("trace.tour")) setTimeout(open, 1600);
 }
