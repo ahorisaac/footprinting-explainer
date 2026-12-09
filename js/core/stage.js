@@ -1,7 +1,7 @@
-/* Live Blueprint v3 — Three.js stage + graceful SVG fallback.
+/* Live Blueprint v3.1 — Three.js stage + graceful SVG fallback.
    Scenes: edge (01) · tower (02) · domain (03).
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
-   Drift = ambient life (on). Orbit = camera spin (off). */
+   Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
 const C = {
   blue: 0x2d7dff,
@@ -22,12 +22,12 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 export const LAYERS = [
-  { id: "L1", name: "INTERNET PRESENCE", color: C.cyan },
-  { id: "L2", name: "GATEWAY", color: C.blue },
-  { id: "L3", name: "ACCESSIBLE SERVICES", color: C.mint },
-  { id: "L4", name: "PROCESSES", color: C.violet },
-  { id: "L5", name: "PRIVILEGES", color: C.amber },
-  { id: "L6", name: "OS SETUP", color: C.ice },
+  { id: "L1", name: "INTERNET PRESENCE", short: "PRESENCE", color: C.cyan },
+  { id: "L2", name: "GATEWAY", short: "GATEWAY", color: C.blue },
+  { id: "L3", name: "ACCESSIBLE SERVICES", short: "SERVICES", color: C.mint },
+  { id: "L4", name: "PROCESSES", short: "PROCESSES", color: C.violet },
+  { id: "L5", name: "PRIVILEGES", short: "PRIVILEGES", color: C.amber },
+  { id: "L6", name: "OS SETUP", short: "OS", color: C.ice },
 ];
 
 export const LEAVES = [
@@ -61,16 +61,11 @@ const SCENES = {
       ghost: [8.8, 1.2, -1.9],
     },
     labels: [
-      {
-        id: "pent",
-        p: [-6.2, 3.1, 1.6],
-        t: "PENTESTER · 203.0.113.99",
-        c: C.cyan,
-      },
-      { id: "web", p: [6, 3.4, 1.5], t: "ACME WEB · 203.0.113.10", c: C.mint },
-      { id: "fw", p: [3.4, 3.3, 1.2], t: "FIREWALL", c: C.amber },
-      { id: "rec", p: [0.4, 6.5, -4.2], t: "PUBLIC RECORDS", c: C.violet },
-      { id: "ghost", p: [8.8, 2.7, -1.9], t: "INTERNAL · UNSEEN", c: C.dim },
+      { id: "pent", p: [-6.2, 3.0, 1.6], t: "PENTESTER", c: C.cyan },
+      { id: "web", p: [6, 3.3, 1.5], t: "ACME WEB", c: C.mint },
+      { id: "fw", p: [3.4, 3.2, 1.2], t: "FIREWALL", c: C.amber },
+      { id: "rec", p: [0.4, 6.4, -4.2], t: "PUBLIC RECORDS", c: C.violet },
+      { id: "ghost", p: [8.8, 2.6, -1.9], t: "UNSEEN", c: C.dim, minor: true },
     ],
   },
   tower: {
@@ -88,23 +83,13 @@ const SCENES = {
       L6: [4.6, 6.05, 1.5],
     },
     labels: [
-      {
-        id: "pent",
-        p: [-7.4, 3.2, 1.8],
-        t: "PENTESTER · 203.0.113.99",
-        c: C.cyan,
-      },
-      {
-        id: "rec",
-        p: [-1.8, 8.1, -3.8],
-        t: "PUBLIC RECORDS · DNS",
-        c: C.violet,
-      },
-      { id: "fw", p: [2.4, 3.7, 1.4], t: "GATEWAY FIREWALL", c: C.amber },
+      { id: "pent", p: [-7.4, 3.1, 1.8], t: "PENTESTER", c: C.cyan },
+      { id: "rec", p: [-1.8, 8.0, -3.8], t: "RECORDS", c: C.violet },
+      { id: "fw", p: [2.4, 3.6, 1.4], t: "FIREWALL", c: C.amber },
       ...LAYERS.map((L, i) => ({
         id: L.id,
         p: [8.3, 0.95 + i * 1.02, 0.6],
-        t: `${L.id} · ${L.name}`,
+        t: `${L.id} · ${L.short}`,
         c: L.color,
         layer: i,
       })),
@@ -123,34 +108,31 @@ const SCENES = {
       ...SCENES_DOMAIN_LEAF,
     },
     labels: [
-      {
-        id: "pent",
-        p: [-7.6, 3.1, 2.2],
-        t: "PENTESTER · 203.0.113.99",
-        c: C.cyan,
-      },
-      {
-        id: "resolver",
-        p: [-3.6, 3.4, 0.4],
-        t: "RESOLVER · 198.51.100.53",
-        c: C.cyan,
-      },
+      { id: "pent", p: [-7.6, 3.0, 2.2], t: "PENTESTER", c: C.cyan },
+      { id: "resolver", p: [-3.6, 3.3, 0.4], t: "RESOLVER", c: C.cyan },
       {
         id: "registry",
-        p: [-4.4, 7.8, -4.6],
-        t: "REGISTRY · WHOIS",
+        p: [-4.4, 7.7, -4.6],
+        t: "REGISTRY",
         c: C.violet,
+        minor: true,
       },
-      { id: "ctlog", p: [-0.4, 8.6, -5.0], t: "crt.sh · CERT LOGS", c: C.ice },
-      { id: "ns", p: [7.6, 3.1, 1.8], t: "ns1 · AUTHORITATIVE", c: C.mint },
-      { id: "root", p: [4.2, 2.5, -0.6], t: "acme-corp.example", c: C.cyan },
+      {
+        id: "ctlog",
+        p: [-0.4, 8.5, -5.0],
+        t: "CERT LOGS",
+        c: C.ice,
+        minor: true,
+      },
+      { id: "ns", p: [7.6, 3.0, 1.8], t: "ns1", c: C.mint },
+      { id: "root", p: [4.2, 2.5, -0.6], t: "acme-corp", c: C.cyan },
       ...LEAVES.map((L) => {
         const a = SCENES_DOMAIN_LEAF[L.id];
         return {
           id: L.id,
           leaf: true,
           c: L.color,
-          p: [a[0], a[1] + 0.62, a[2]],
+          p: [a[0], a[1] + 0.58, a[2]],
           t: L.id,
         };
       }),
@@ -760,7 +742,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ctStack = null,
     resolverNode = null;
 
-  /* --- server tower helper --- */
   function serverTower(pos, color) {
     const g = new THREE.Group();
     g.position.set(pos[0], 0, pos[2]);
@@ -911,7 +892,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     /* ---------- domain namespace tree ---------- */
     nodes.ns = serverTower(A.ns, C.mint);
 
-    /* resolver */
     const rmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -922,14 +902,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       opacity: 1,
     });
     solidMats.push({ m: rmat, base: 1 });
-    const ro = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), rmat);
-    ro.position.set(...A.resolver);
-    const re = edges(ro, C.cyan, 0.8);
-    scene.add(ro);
+    const rOct = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), rmat);
+    rOct.position.set(...A.resolver);
+    const re = edges(rOct, C.cyan, 0.8);
+    scene.add(rOct);
     const rring = ring(A.resolver[0], 0.04, A.resolver[2], 1.1, C.cyan);
     disc(A.resolver[0], A.resolver[2], C.cyan, 2.6, 0.24);
     resolverNode = {
-      mesh: ro,
+      mesh: rOct,
       edge: re,
       ring: rring,
       mat: rmat,
@@ -937,7 +917,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     nodes.resolver = resolverNode;
 
-    /* certificate transparency ledger stack */
     ctStack = new THREE.Group();
     ctStack.position.set(...A.ctlog);
     for (let i = 0; i < 5; i++) {
@@ -960,7 +939,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(ctStack);
     disc(A.ctlog[0], A.ctlog[2], C.ice, 2.8, 0.22);
 
-    /* zone outline */
     const zpts = [
       [1.2, 2.4],
       [7.6, 2.4],
@@ -981,7 +959,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     zline.computeLineDistances();
     scene.add(zline);
 
-    /* root */
     const rootMat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.35,
@@ -1011,7 +988,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     nodes.root = rootNode;
 
-    /* leaves + growing branches */
     LEAVES.forEach((L) => {
       const p = A[L.id];
       const mat = new THREE.MeshStandardMaterial({
@@ -1127,7 +1103,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     return { ev };
   });
 
-  /* HTML labels — measured once, then de-collided by real box overlap */
+  /* HTML labels — measured once, faded by depth, de-collided by real box overlap */
   const nodeLbls = S.labels.map((n) => {
     const el = document.createElement("span");
     el.className = "n-label" + (n.leaf ? " leaf" : "");
@@ -1138,14 +1114,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   });
   requestAnimationFrame(() => {
     nodeLbls.forEach((n) => {
-      n.w = n.el.offsetWidth || 90;
-      n.h = n.el.offsetHeight || 22;
+      n.w = n.el.offsetWidth || 70;
+      n.h = n.el.offsetHeight || 18;
     });
     visuals.forEach((v) => {
       if (v.lbl) {
         v.lbl.style.display = "";
-        v.lw = v.lbl.offsetWidth || 90;
-        v.lh = v.lbl.offsetHeight || 22;
+        v.lw = v.lbl.offsetWidth || 80;
+        v.lh = v.lbl.offsetHeight || 18;
         v.lbl.style.display = "none";
       }
     });
@@ -1206,18 +1182,44 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (proj.z > 1) return null;
     return { x: (proj.x * 0.5 + 0.5) * W, y: (-proj.y * 0.5 + 0.5) * H };
   }
-  function drawLabels() {
+
+  /* quiet by default: undiscovered names stay hidden, minor nodes stay faint */
+  function labelAlpha(n, T) {
+    if (n.leaf) {
+      const p = clamp01((T - (leafAt[n.id] ?? 1e9)) / 0.7);
+      if (p < 0.35) return 0;
+      return focusId === n.id ? 1 : 0.5 + 0.25 * p;
+    }
+    if (n.layer !== undefined) {
+      const p = clamp01((T - (revealAt[n.layer] ?? 1e9)) / 0.7);
+      return focusId === n.id ? 1 : 0.34 + 0.46 * p;
+    }
+    if (n.minor) return focusId === n.id ? 0.95 : 0.45;
+    return focusId === n.id ? 1 : 0.72;
+  }
+
+  function drawLabels(T, packetItems) {
     if (!labelsOn) return;
     const items = [];
     for (const n of nodeLbls) {
+      const a = labelAlpha(n, T);
+      if (a <= 0.02) {
+        n.el.style.display = "none";
+        continue;
+      }
       const p = project(n.v);
       if (!p) {
         n.el.style.display = "none";
         continue;
       }
+      const d = camera.position.distanceTo(n.v);
+      const fade = Math.max(0.5, Math.min(1, 1.35 - d / 34));
       n.el.style.display = "";
-      items.push({ el: n.el, x: p.x, y: p.y, w: n.w || 90, h: n.h || 22 });
+      n.el.style.opacity = (a * fade).toFixed(2);
+      items.push({ el: n.el, x: p.x, y: p.y, w: n.w || 70, h: n.h || 18 });
     }
+    for (const it of packetItems) items.push(it);
+
     items.sort((a, b) => a.y - b.y);
     const placed = [];
     for (const it of items) {
@@ -1323,6 +1325,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
   }
 
+  const pktLabels = [];
   function render(T, time) {
     const drift = driftOn && !reduced;
     if (drift) {
@@ -1350,6 +1353,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
           (0.7 + Math.sin(time * 2.4) * 0.3) * glowK;
       });
 
+    pktLabels.length = 0;
     for (const v of visuals) {
       const ev = v.ev;
       if (ev.k === "packet") {
@@ -1384,7 +1388,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
           const pl = project(tmp);
           if (pl) {
             v.lbl.style.display = "";
-            v.lbl.style.transform = `translate(-50%,-100%) translate(${pl.x.toFixed(1)}px,${(pl.y - 12).toFixed(1)}px)`;
+            v.lbl.style.opacity = "1";
+            pktLabels.push({
+              el: v.lbl,
+              x: pl.x,
+              y: pl.y - 12,
+              w: v.lw || 80,
+              h: v.lh || 18,
+            });
           }
         }
       } else if (ev.k === "ripple") {
@@ -1415,7 +1426,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
 
     controls.autoRotate = orbitOn && !interacting;
     controls.update();
-    drawLabels();
+    drawLabels(T, pktLabels);
     renderer.render(scene, camera);
   }
 
@@ -1574,9 +1585,10 @@ function build2D(mount, labelsEl, events, opts) {
         height: h,
         rx: 10,
         fill: "#14293D",
+        "fill-opacity": 0.55,
         stroke: hex(color),
-        "stroke-opacity": 0.75,
-        "stroke-width": 1.6,
+        "stroke-opacity": 0.7,
+        "stroke-width": 1.5,
       },
       g,
     );
@@ -1584,10 +1596,11 @@ function build2D(mount, labelsEl, events, opts) {
       "text",
       {
         x,
-        y: y - h / 2 - 12,
-        fill: "#C9DCEF",
-        "font-size": 13,
+        y: y - h / 2 - 10,
+        fill: "#DCEBFA",
+        "font-size": 12,
         "text-anchor": "middle",
+        opacity: 0.75,
         "font-family": "JetBrains Mono, monospace",
       },
       g,
@@ -1614,11 +1627,11 @@ function build2D(mount, labelsEl, events, opts) {
   if (sceneName === "domain") {
     box("pent", 120, 400, 130, 80, "PENTESTER", C.cyan);
     pentKeys(120, 400);
-    box("resolver", 300, 300, 150, 54, "RESOLVER", C.cyan);
-    box("registry", 180, 90, 170, 54, "REGISTRY · WHOIS", C.violet);
-    box("ctlog", 420, 80, 180, 54, "crt.sh · CERT LOGS", C.ice);
-    box("ns", 870, 430, 140, 110, "ns1 · AUTHORITATIVE", C.mint);
-    box("root", 620, 330, 190, 50, "acme-corp.example", C.cyan);
+    box("resolver", 300, 300, 140, 52, "RESOLVER", C.cyan);
+    box("registry", 180, 90, 150, 52, "REGISTRY", C.violet);
+    box("ctlog", 420, 80, 160, 52, "CERT LOGS", C.ice);
+    box("ns", 870, 430, 130, 105, "ns1", C.mint);
+    box("root", 620, 330, 170, 48, "acme-corp", C.cyan);
     const lp = {
       www: [470, 240],
       mail: [560, 180],
@@ -1635,27 +1648,27 @@ function build2D(mount, labelsEl, events, opts) {
         x2: x,
         y2: y,
         stroke: hex(L.color),
-        "stroke-opacity": 0.3,
-        "stroke-width": 1.5,
+        "stroke-opacity": 0.25,
+        "stroke-width": 1.4,
         class: "branch-" + L.id,
       });
-      box(L.id, x, y, 110, 42, L.id, L.color);
+      box(L.id, x, y, 100, 40, L.id, L.color);
     });
   } else if (sceneName === "tower") {
     box("pent", 150, 360, 130, 80, "PENTESTER", C.cyan);
     pentKeys(150, 360);
     LAYERS.forEach((L, i) =>
-      box(L.id, 780, 470 - i * 72, 210, 54, `${L.id} · ${L.name}`, L.color),
+      box(L.id, 780, 470 - i * 72, 200, 52, `${L.id} · ${L.short}`, L.color),
     );
-    box("rec", 380, 90, 190, 54, "PUBLIC RECORDS · DNS", C.violet);
-    box("fw", 520, 330, 36, 170, "FIREWALL", C.amber);
+    box("rec", 380, 90, 160, 52, "RECORDS", C.violet);
+    box("fw", 520, 330, 34, 165, "FIREWALL", C.amber);
   } else {
     box("pent", 150, 360, 130, 80, "PENTESTER", C.cyan);
     pentKeys(150, 360);
-    box("web", 820, 300, 120, 130, "ACME WEB", C.mint);
-    box("rec", 380, 90, 170, 54, "PUBLIC RECORDS", C.violet);
-    box("fw", 520, 330, 36, 170, "FIREWALL", C.amber);
-    box("ghost", 940, 430, 90, 90, "UNSEEN", C.dim);
+    box("web", 820, 300, 120, 125, "ACME WEB", C.mint);
+    box("rec", 380, 90, 160, 52, "RECORDS", C.violet);
+    box("fw", 520, 330, 34, 165, "FIREWALL", C.amber);
+    box("ghost", 940, 430, 86, 86, "UNSEEN", C.dim);
   }
 
   const visuals = events.map((ev) => {
@@ -1663,13 +1676,12 @@ function build2D(mount, labelsEl, events, opts) {
       const a = P[ev.from],
         b = P[ev.to];
       if (!a || !b) return { ev };
-      const lift = 95;
       const path = el("path", {
-        d: `M ${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2} ${Math.min(a[1], b[1]) - lift} ${b[0]} ${b[1]}`,
+        d: `M ${a[0]} ${a[1]} Q ${(a[0] + b[0]) / 2} ${Math.min(a[1], b[1]) - 95} ${b[0]} ${b[1]}`,
         fill: "none",
         stroke: hex(ev.color),
-        "stroke-opacity": 0.16,
-        "stroke-width": 1.6,
+        "stroke-opacity": 0.14,
+        "stroke-width": 1.5,
       });
       const len = path.getTotalLength();
       const ghosts = Array.from({ length: 5 }, (_, k) =>
@@ -1687,8 +1699,8 @@ function build2D(mount, labelsEl, events, opts) {
         filter: "url(#fg)",
       });
       const lbl = el("text", {
-        fill: "#E9F4FF",
-        "font-size": 12,
+        fill: "#EAF6FF",
+        "font-size": 11.5,
         "text-anchor": "middle",
         "font-family": "JetBrains Mono, monospace",
         opacity: 0,
@@ -1742,28 +1754,31 @@ function build2D(mount, labelsEl, events, opts) {
         const p = clamp01((T - (revealAt[i] ?? 1e9)) / 0.7);
         nodes[L.id].r.setAttribute(
           "fill-opacity",
-          (0.12 + 0.88 * p) * (xray ? 0.3 : 1),
+          (0.1 + 0.7 * p) * (xray ? 0.3 : 1),
         );
-        nodes[L.id].r.setAttribute("stroke-opacity", 0.25 + 0.7 * p);
-        nodes[L.id].t.setAttribute("opacity", 0.45 + 0.55 * p);
+        nodes[L.id].r.setAttribute("stroke-opacity", 0.22 + 0.7 * p);
+        nodes[L.id].t.setAttribute("opacity", labelsOn ? 0.3 + 0.6 * p : 0);
       });
     if (sceneName === "domain") {
       const rp = clamp01((T - rootAt) / 0.8);
       nodes.root.r.setAttribute(
         "fill-opacity",
-        (0.12 + 0.88 * rp) * (xray ? 0.3 : 1),
+        (0.1 + 0.7 * rp) * (xray ? 0.3 : 1),
       );
       LEAVES.forEach((L) => {
         const p = clamp01((T - (leafAt[L.id] ?? 1e9)) / 0.7);
         nodes[L.id].r.setAttribute(
           "fill-opacity",
-          (0.08 + 0.92 * p) * (xray ? 0.3 : 1),
+          (0.06 + 0.7 * p) * (xray ? 0.3 : 1),
         );
-        nodes[L.id].r.setAttribute("stroke-opacity", 0.2 + 0.75 * p);
-        nodes[L.id].t.setAttribute("opacity", 0.35 + 0.65 * p);
+        nodes[L.id].r.setAttribute("stroke-opacity", 0.16 + 0.7 * p);
+        nodes[L.id].t.setAttribute(
+          "opacity",
+          labelsOn && p > 0.35 ? 0.35 + 0.6 * p : 0,
+        );
         svg
           .querySelector(".branch-" + L.id)
-          ?.setAttribute("stroke-opacity", 0.08 + 0.6 * p);
+          ?.setAttribute("stroke-opacity", 0.06 + 0.55 * p);
       });
     }
     for (const v of visuals) {
@@ -1771,7 +1786,7 @@ function build2D(mount, labelsEl, events, opts) {
       if (ev.k === "packet" && v.path) {
         const on = T >= ev.t0 && T <= ev.t1;
         v.dot.setAttribute("opacity", on ? glowK : 0);
-        v.lbl.setAttribute("opacity", on && labelsOn ? 1 : 0);
+        v.lbl.setAttribute("opacity", on && labelsOn ? 0.95 : 0);
         v.ghosts.forEach((g) => g.setAttribute("opacity", 0));
         if (!on) continue;
         const u = smooth(clamp01((T - ev.t0) / (ev.t1 - ev.t0)));
@@ -1819,7 +1834,7 @@ function build2D(mount, labelsEl, events, opts) {
     setLabels: (b) => {
       labelsOn = b;
       Object.values(nodes).forEach((n) =>
-        n.t.setAttribute("opacity", b ? 1 : 0),
+        n.t.setAttribute("opacity", b ? 0.75 : 0),
       );
     },
     setTrails: (b) => {

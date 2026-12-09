@@ -1,4 +1,4 @@
-/* Shared UI: glossary tooltips, toast, topbar actions, scroll reveals. */
+/* Shared UI: glossary tooltips, toast, topbar, reveals, start affordance. */
 import { audio } from "./audio.js";
 
 const GLOSSARY = {
@@ -244,6 +244,33 @@ export function initReveal() {
     { threshold: 0.12 },
   );
   els.forEach((el) => io.observe(el));
+}
+
+/* Big, honest start affordance: nothing runs until the learner asks. */
+export function initStartHint(viewport, onStart) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "vp-start";
+  btn.className = "vp-start";
+  btn.setAttribute("aria-label", "Start the simulation");
+  btn.innerHTML = `<span class="vp-start-ring"><svg class="icon"><use href="#i-play"/></svg></span>
+    <span class="vp-start-text"><strong>Press play to begin</strong>
+    <small>Nothing runs until you start it — look around first.</small></span>`;
+  viewport.appendChild(btn);
+  btn.addEventListener("click", () => {
+    audio.play("click");
+    onStart();
+  });
+  let hidden = false;
+  return {
+    update(playing, T) {
+      const shouldHide = playing || T > 0.05;
+      if (shouldHide === hidden) return;
+      hidden = shouldHide;
+      btn.classList.toggle("gone", hidden);
+      btn.tabIndex = hidden ? -1 : 0;
+    },
+  };
 }
 
 export function initTopbar() {

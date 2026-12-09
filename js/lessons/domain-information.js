@@ -1,6 +1,12 @@
-/* Lesson 03 · Domain Information — read Acme's paper trail, grow the namespace. */
+/* Lesson 03 · Domain Information — playback starts only on user action. */
 import { initNav } from "../core/nav.js";
-import { initTooltips, initTopbar, initReveal, toast } from "../core/ui.js";
+import {
+  initTooltips,
+  initTopbar,
+  initReveal,
+  initStartHint,
+  toast,
+} from "../core/ui.js";
 import { audio } from "../core/audio.js";
 import { Terminal } from "../core/terminal.js";
 import { initTour } from "../core/tour.js";
@@ -31,7 +37,6 @@ const LEAF_AT = {
   backup: 65.4,
 };
 
-/* zone ledger: name, type, value, source, discovery time */
 const RECORDS = [
   {
     n: "acme-corp.example",
@@ -556,7 +561,6 @@ const $ = (id) => document.getElementById(id);
 const fmt = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-/* mission log */
 const feedEl = $("feed");
 STEPS.forEach((s, i) => {
   const li = document.createElement("li");
@@ -570,9 +574,8 @@ STEPS.forEach((s, i) => {
 });
 const feedLis = [...feedEl.children];
 
-/* zone ledger rows */
 const zoneBody = $("zone-body");
-RECORDS.forEach((r, i) => {
+RECORDS.forEach((r) => {
   const b = document.createElement("button");
   b.type = "button";
   b.className = "zrow" + (r.warn ? " warn" : "");
@@ -630,6 +633,7 @@ $("zone-search").addEventListener("input", (e) => {
 const terminal = new Terminal($("terminal-slot"), STEPS, {
   title: "trace@kali: ~/acme — domain info",
 });
+const startHint = initStartHint($("viewport"), play);
 
 const prefs = JSON.parse(localStorage.getItem("trace.prefs3") || "{}");
 const state = {
@@ -743,8 +747,8 @@ function syncDom(T, force = false) {
   }
   const tStr = `${fmt(T)} / ${fmt(DURATION)}`;
   if (timeEl.textContent !== tStr) timeEl.textContent = tStr;
+  startHint.update(state.playing, T);
 
-  /* zone ledger fills as records are discovered */
   let count = 0;
   zRows.forEach((row, k) => {
     const r = RECORDS[k],
@@ -990,11 +994,8 @@ initTour({
   addEventListener("pagehide", () => stage.dispose(), { once: true });
 })();
 
+/* Idle on load: the scene breathes, the timeline waits for the learner. */
 filterZone();
 syncDom(0, true);
 paintPlay();
 initReveal();
-if (!REDUCED)
-  setTimeout(() => {
-    if (!state.playing && state.T === 0) play();
-  }, 900);

@@ -1,6 +1,12 @@
-/* Lesson 02 · Enumeration Methodology — climb Acme's six layers, outside → in. */
+/* Lesson 02 · Enumeration Methodology — playback starts only on user action. */
 import { initNav } from "../core/nav.js";
-import { initTooltips, initTopbar, initReveal, toast } from "../core/ui.js";
+import {
+  initTooltips,
+  initTopbar,
+  initReveal,
+  initStartHint,
+  toast,
+} from "../core/ui.js";
 import { audio } from "../core/audio.js";
 import { Terminal } from "../core/terminal.js";
 import { initTour } from "../core/tour.js";
@@ -373,7 +379,8 @@ initTopbar();
 const lab = initSceneLab();
 const anatomy = initAnatomy(STEPS);
 
-const feedEl = document.getElementById("feed");
+const $ = (id) => document.getElementById(id);
+const feedEl = $("feed");
 const fmt = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 STEPS.forEach((s, i) => {
@@ -388,9 +395,10 @@ STEPS.forEach((s, i) => {
 });
 const feedLis = [...feedEl.children];
 
-const terminal = new Terminal(document.getElementById("terminal-slot"), STEPS, {
+const terminal = new Terminal($("terminal-slot"), STEPS, {
   title: "trace@kali: ~/acme — methodology",
 });
+const startHint = initStartHint($("viewport"), play);
 
 const prefs = JSON.parse(localStorage.getItem("trace.prefs2") || "{}");
 const state = {
@@ -402,7 +410,6 @@ const state = {
   scrubbing: false,
   stepIdx: -1,
 };
-const $ = (id) => document.getElementById(id);
 const scrubber = $("scrubber"),
   timeEl = $("time"),
   stepChip = $("step-chip"),
@@ -506,6 +513,7 @@ function syncDom(T, force = false) {
   }
   const tStr = `${fmt(T)} / ${fmt(DURATION)}`;
   if (timeEl.textContent !== tStr) timeEl.textContent = tStr;
+  startHint.update(state.playing, T);
 
   let climb = 0;
   lgCards.forEach((c, k) => {
@@ -767,10 +775,7 @@ initTour({
   addEventListener("pagehide", () => stage.dispose(), { once: true });
 })();
 
+/* Idle on load: the scene breathes, the timeline waits for the learner. */
 syncDom(0, true);
 paintPlay();
 initReveal();
-if (!REDUCED)
-  setTimeout(() => {
-    if (!state.playing && state.T === 0) play();
-  }, 900);
