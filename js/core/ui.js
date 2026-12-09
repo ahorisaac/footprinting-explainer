@@ -47,7 +47,7 @@ const GLOSSARY = {
     "whois",
     "A public registry lookup: who owns a domain and where it points.",
   ],
-  dig: ["dig", "Ask DNS a direct question: what IP does this name point to?"],
+  dig: ["dig", "Ask DNS a direct question and print the raw answer."],
   nmap: [
     "nmap",
     "The classic port scanner: which doors exist, and what answers behind them.",
@@ -58,21 +58,16 @@ const GLOSSARY = {
   ],
   banner: [
     "Service banner",
-    "The name and version a service announces. Tells you what to research next.",
+    "The name and version a service announces. Your next search term.",
   ],
   gateway: [
     "Gateway",
     "The edge device between the internet and the internal network.",
   ],
-  segmentation: [
-    "Segmentation",
-    "Splitting a network into zones so one breach doesn\u2019t reach everything.",
-  ],
   foothold: [
     "Foothold",
-    "Your first working access inside a target. Enumeration then flips to inside-out.",
+    "Your first working access inside a target. Enumeration flips to inside-out.",
   ],
-  shell: ["Shell", "A command prompt on someone else\u2019s machine."],
   cron: [
     "cron",
     "Linux scheduler. Its jobs reveal hidden hosts, backups and dependencies.",
@@ -80,7 +75,7 @@ const GLOSSARY = {
   sudo: ["sudo", "Run one command as another user — usually root."],
   root: [
     "root",
-    "The all-powerful Linux account. Reaching it is usually the end of the test.",
+    "The all-powerful Linux account. Reaching it usually ends the test.",
   ],
   kernel: [
     "Kernel",
@@ -90,9 +85,64 @@ const GLOSSARY = {
     "Least privilege",
     "Give each account only what it needs. One lazy sudo rule breaks it.",
   ],
-  asn: [
-    "ASN",
-    "The network block ID an organisation owns. Reveals whole IP ranges.",
+  dns: [
+    "DNS",
+    "The internet\u2019s phone book: it turns names into addresses.",
+  ],
+  resolver: [
+    "Resolver",
+    "The DNS server you ask. It does the walking so you don\u2019t have to.",
+  ],
+  authoritative: [
+    "Authoritative NS",
+    "The server that actually holds a domain\u2019s records. The source of truth.",
+  ],
+  ns: ["Name server", "A server that answers DNS questions for a domain."],
+  registry: [
+    "Registry",
+    "The official database of who owns a domain. whois reads it.",
+  ],
+  registrar: ["Registrar", "The company a domain was bought through."],
+  zone: [
+    "Zone",
+    "The whole file of records for a domain, held on its name servers.",
+  ],
+  arec: ["A record", "Name → IPv4 address. The most basic DNS answer."],
+  mx: ["MX record", "Name → mail server, with a priority number. Lower wins."],
+  txt: [
+    "TXT record",
+    "Free text on a domain: mail policy, ownership tokens, service proofs.",
+  ],
+  cname: ["CNAME", "An alias: this name points at another name, not an IP."],
+  soa: ["SOA", "Start of Authority: who runs the zone and how fresh it is."],
+  spf: ["SPF", "A TXT list of servers allowed to send mail as this domain."],
+  dmarc: [
+    "DMARC",
+    "A TXT policy at _dmarc.<domain>. p=none means nobody enforces spoofing.",
+  ],
+  axfr: [
+    "AXFR",
+    "A full zone transfer. Should be refused; if allowed, it dumps every record.",
+  ],
+  ct: [
+    "Certificate transparency",
+    "Public logs of every TLS certificate issued. A free subdomain list.",
+  ],
+  ttl: [
+    "TTL",
+    "How long a DNS answer may be cached. Short TTL = fast-changing infrastructure.",
+  ],
+  rfc1918: [
+    "Private IP",
+    "10.x, 172.16–31.x, 192.168.x — internal-only addresses. Seeing one publicly is a leak.",
+  ],
+  splithorizon: [
+    "Split-horizon DNS",
+    "Internal and external answers should differ. A private IP leaking out means it doesn\u2019t.",
+  ],
+  san: [
+    "SAN",
+    "The name list inside a TLS certificate. Often full of subdomains.",
   ],
 };
 
