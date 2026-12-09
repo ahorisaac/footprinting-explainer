@@ -1,25 +1,38 @@
 # TRACE — Footprinting Explainer
 
-3D, beginner-first footprinting lessons. Lesson 01 (Enumeration Principles) is live.
+3D, beginner-first footprinting lessons.
+Live: **01 Enumeration Principles**, **02 Enumeration Methodology**.
 
 ## Run
-ES modules require http://, not file://
 
     python3 -m http.server 8000
-    # open http://localhost:8000
+    # http://localhost:8000
 
-## Add a new lesson (pattern)
-1. Copy `index.html` → `pages/<slug>.html` (fix relative paths: `../css/...`, `../js/...`).
-2. Create `css/<slug>.css` + `js/lessons/<slug>.js` (copy the lesson file, edit STEPS/EVENTS).
-3. In `js/core/nav.js`, give the matching NAV item an `href`. Sidebar updates everywhere.
+## Motion model (important)
+
+- **Drift** = ambient life (dust, float, shimmer). **ON by default.**
+- **Orbit** = camera auto-rotation. **OFF by default** — the scene never spins unless you ask.
+
+## Blueprint scene lab (always visible, under the viewport)
+
+Glow · Dust · Light · Zoom sliders · Grid · X-ray toggles · Reset view · Snapshot (PNG/SVG download).
+Deck: prev / play / stop / next, scrubber, speed, Labels · Trails · Drift · Orbit, High/Eco, camera reset.
+
+## Add a lesson
+
+1. Copy `pages/enumeration-methodology.html` → `pages/<slug>.html`.
+2. Add `css/<slug>.css` + `js/lessons/<slug>.js` (edit STEPS / EVENTS / LAYERS).
+3. Give the item an `href` in `js/core/nav.js`. Sidebar, progress and pager follow automatically.
 
 ## Before going public
-- Replace `assets/logo.svg` (referenced via a plain <img> tag).
-- Replace `https://trace-explainer.app` in index.html, robots.txt, sitemap.xml with your domain.
-- Swap `assets/og-cover.svg` for a 1200×630 PNG for maximum social support.
+
+- Swap `assets/logo.svg` (plain `<img>` tag).
+- Replace `https://trace-explainer.app` in HTML, robots.txt, sitemap.xml.
 
 ## Shortcuts
-Space play/pause · ←/→ step · T terminal · M mute · F fullscreen · Esc close overlays
+
+Space play/pause · ←/→ step · T terminal · M mute · F fullscreen · Esc close
 
 ## Ethics
-All traffic is simulated. Documentation IPs only (203.0.113.x). Test nothing without written permission.
+
+Simulated traffic only · documentation IPs 203.0.113.x · written permission required for real targets.
