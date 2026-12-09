@@ -1,4 +1,4 @@
-/* Sidebar: data-driven curriculum. To ship a lesson, give its item an href. */
+/* Sidebar: data-driven curriculum. Ship a lesson by giving its item an href. */
 import { toast } from "./ui.js";
 import { audio } from "./audio.js";
 
@@ -8,8 +8,11 @@ const NAV = [
     label: "Introduction",
     icon: "i-compass",
     items: [
-      { label: "Enumeration Principles", href: "./index.html" },
-      { label: "Enumeration Methodology" },
+      { label: "Enumeration Principles", href: "index.html" },
+      {
+        label: "Enumeration Methodology",
+        href: "pages/enumeration-methodology.html",
+      },
     ],
   },
   {
@@ -45,8 +48,8 @@ const NAV = [
     label: "Remote Management",
     icon: "i-term",
     items: [
-      { label: "Linux Remote Management" },
-      { label: "Windows Remote Management" },
+      { label: "Linux Remote Management Protocols" },
+      { label: "Windows Remote Management Protocols" },
     ],
   },
   {
@@ -63,6 +66,12 @@ const NAV = [
   },
 ];
 
+/* Links work from the root and from /pages/. */
+const inPages = location.pathname.includes("/pages/");
+const hrefFor = (h) =>
+  inPages ? (h.startsWith("pages/") ? "./" + h.slice(6) : "../" + h) : "./" + h;
+const baseName = (h) => h.split("/").pop();
+
 export function initNav() {
   const tree = document.getElementById("nav-tree");
   const here = location.pathname.split("/").pop() || "index.html";
@@ -76,10 +85,9 @@ export function initNav() {
   NAV.forEach((group) => {
     const g = document.createElement("div");
     g.className = "nav-group";
-    const hasActive = group.items.some(
-      (it) => it.href && it.href.endsWith(here),
-    );
-    if (hasActive) openSet.add(group.id);
+    g.dataset.gid = group.id;
+    if (group.items.some((it) => it.href && baseName(it.href) === here))
+      openSet.add(group.id);
     if (openSet.has(group.id)) g.classList.add("open");
 
     const head = document.createElement("button");
@@ -89,17 +97,19 @@ export function initNav() {
     head.innerHTML = `<svg class="icon"><use href="#${group.icon}"/></svg><span>${group.label}</span><svg class="icon chev"><use href="#i-chev"/></svg>`;
     head.addEventListener("click", () => {
       if (document.body.classList.contains("nav-rail") && innerWidth > 900) {
-        document.body.classList.remove("nav-rail"); // rail click → expand + open
+        document.body.classList.remove("nav-rail");
         localStorage.setItem("trace.nav.rail", "0");
         g.classList.add("open");
-      } else {
-        g.classList.toggle("open");
-      }
+      } else g.classList.toggle("open");
       head.setAttribute("aria-expanded", g.classList.contains("open"));
-      const ids = [...document.querySelectorAll(".nav-group.open")].map(
-        (el) => el.dataset.gid,
+      localStorage.setItem(
+        "trace.nav.open",
+        JSON.stringify(
+          [...document.querySelectorAll(".nav-group.open")].map(
+            (el) => el.dataset.gid,
+          ),
+        ),
       );
-      localStorage.setItem("trace.nav.open", JSON.stringify(ids));
       audio.play("click");
     });
 
@@ -109,21 +119,25 @@ export function initNav() {
     group.items.forEach((it) => {
       num++;
       total++;
-      const li = document.createElement("li");
-      const active = it.href && it.href.endsWith(here);
+      const active = it.href && baseName(it.href) === here;
       if (it.href) done++;
+      const li = document.createElement("li");
       const el = document.createElement(it.href ? "a" : "button");
       el.className =
         "nav-item" + (active ? " active" : "") + (it.href ? "" : " soon");
       el.dataset.label = it.label.toLowerCase();
       if (it.href) {
-        el.href = it.href;
+        el.href = hrefFor(it.href);
         if (active) el.setAttribute("aria-current", "page");
       }
       el.innerHTML =
         `<span class="n">${String(num).padStart(2, "0")}</span><span class="lbl">${it.label}</span>` +
         (it.badge ? `<span class="badge ${it.badge}">${it.badge}</span>` : "") +
-        (it.href ? "" : '<svg class="icon lock"><use href="#i-lock"/></svg>');
+        (it.href
+          ? active
+            ? '<svg class="icon lock" style="color:var(--cyan)"><use href="#i-check"/></svg>'
+            : ""
+          : '<svg class="icon lock"><use href="#i-lock"/></svg>');
       if (!it.href)
         el.addEventListener("click", () => {
           toast(
@@ -140,7 +154,6 @@ export function initNav() {
     });
     body.appendChild(ul);
     g.append(head, body);
-    g.dataset.gid = group.id;
     tree.appendChild(g);
   });
 
@@ -157,7 +170,6 @@ export function initNav() {
       (done / total) * 100 + "%";
   });
 
-  /* live filter */
   document.getElementById("nav-filter").addEventListener("input", (e) => {
     const q = e.target.value.trim().toLowerCase();
     let any = false;
@@ -175,7 +187,6 @@ export function initNav() {
     empty.hidden = any;
   });
 
-  /* collapse / rail (persisted) */
   if (localStorage.getItem("trace.nav.rail") === "1" && innerWidth > 900)
     document.body.classList.add("nav-rail");
   document.getElementById("sb-toggle").addEventListener("click", () => {
