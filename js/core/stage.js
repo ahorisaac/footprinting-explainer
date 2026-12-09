@@ -1,5 +1,5 @@
-/* Live Blueprint v4 — Three.js stage + graceful SVG fallback.
-   Scenes: edge (01) · tower (02) · domain (03) · cloud (04).
+/* Live Blueprint v5 — Three.js stage + graceful SVG fallback.
+   Scenes: edge (01) · tower (02) · domain (03) · cloud (04) · staff (05).
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -38,6 +38,20 @@ export const LEAVES = [
   { id: "staging", color: C.violet, type: "CNAME" },
   { id: "backup", color: C.orange, type: "A" },
 ];
+
+/* People in the public profile graph — declared before SCENES. */
+export const PEOPLE = [
+  { id: "lead", color: C.ice, role: "IT LEAD" },
+  { id: "ops", color: C.cyan, role: "OPS" },
+  { id: "dev", color: C.violet, role: "DEV" },
+  { id: "support", color: C.mint, role: "BOT" },
+];
+const SCENES_STAFF_PERSON = {
+  lead: [5.4, 4.6, -0.4],
+  ops: [3.2, 2.8, 0.2],
+  dev: [5.4, 2.8, -0.6],
+  support: [7.6, 2.8, 0.2],
+};
 
 /* Leaf anchors — declared first: SCENES reads this while building labels. */
 const SCENES_DOMAIN_LEAF = {
@@ -196,6 +210,48 @@ const SCENES = {
       },
     ],
   },
+  staff: {
+    cam: [0.4, 7.0, 18.4],
+    tgt: [1.6, 3.4, 0],
+    anchors: {
+      pent: [-8.0, 1.35, 2.4],
+      jobs: [-4.2, 6.6, -4.2],
+      forge: [-0.8, 6.9, -4.8],
+      index: [-4.6, 2.6, 0.4],
+      ...SCENES_STAFF_PERSON,
+      pattern: [5.4, 1.2, 0.6],
+    },
+    labels: [
+      { id: "pent", p: [-8.0, 3.0, 2.4], t: "PENTESTER", c: C.cyan },
+      { id: "jobs", p: [-4.2, 7.9, -4.2], t: "CAREERS", c: C.amber },
+      { id: "forge", p: [-0.8, 8.2, -4.8], t: "CODE FORGE", c: C.violet },
+      { id: "index", p: [-4.6, 3.5, 0.4], t: "PUBLIC INDEX", c: C.cyan },
+      {
+        id: "graph",
+        p: [5.4, 6.6, -0.4],
+        t: "PROFILE GRAPH",
+        c: C.blue,
+        minor: true,
+      },
+      {
+        id: "pattern",
+        p: [5.4, 2.0, 0.6],
+        t: "PATTERN",
+        c: C.orange,
+        person: "pattern",
+      },
+      ...PEOPLE.map((P) => {
+        const a = SCENES_STAFF_PERSON[P.id];
+        return {
+          id: P.id,
+          person: P.id,
+          c: P.color,
+          p: [a[0], a[1] + 1.5, a[2]],
+          t: P.role,
+        };
+      }),
+    ],
+  },
 };
 
 /* lifted cubic routes */
@@ -251,6 +307,16 @@ function ctrl(from, to, A) {
     return [
       [p0[0] + 4, p0[1] + 3.6, p0[2] - 0.6],
       [p3[0] - 2.8, p3[1] + 1.4, p3[2] + 0.3],
+    ];
+  if (to === "jobs" || to === "forge")
+    return [
+      [p0[0] - 0.4, p0[1] + 3.8, p0[2] - 1.8],
+      [p3[0] - 1.6, p3[1] + 1.2, p3[2] + 2.0],
+    ];
+  if (to === "index")
+    return [
+      [p0[0] + 2.2, p0[1] + 1.3, p0[2] - 0.5],
+      [p3[0] - 1.6, p3[1] + 0.9, p3[2] + 0.3],
     ];
   if (to[0] === "L") {
     const i = +to[1] - 1;
@@ -348,6 +414,9 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   const leafAt = opts.leafAt || {};
   const assetAt = opts.assetAt || {};
   const cloudAt = opts.cloudAt ?? null;
+  const personAt = opts.personAt || {};
+  const patternAt = opts.patternAt ?? null;
+  const graphAt = opts.graphAt ?? null;
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -558,12 +627,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ dig CNAME staging", "#2CE8D5"],
-      ["acme-staging.example-cloud", "#46F2A6"],
-      ["➜ curl acme-assets.s3…", "#2CE8D5"],
-      ["<ListBucketResult>", "#FFC24D"],
-      ["➜ aws s3 ls --no-sign", "#2CE8D5"],
-      ["db-dump.sql  41 MB", "#FF8A3D"],
+      ["➜ curl …/careers | grep", "#2CE8D5"],
+      ["Fortinet · VMware · Jenkins", "#FFC24D"],
+      ["➜ git log --format=%ae", "#2CE8D5"],
+      ["d.reyes@acme-corp.example", "#46F2A6"],
+      ["➜ theHarvester -d acme", "#2CE8D5"],
+      ["pattern: f.last@  (inferred)", "#FF8A3D"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -743,7 +812,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
   const ws = buildWorkstation(A.pent, sceneName === "edge" ? 0.5 : 0.42);
 
-  /* public records / registry vault (edge, tower, domain) */
+  /* public records / registry vault */
   let rec = null,
     recBaseY = 0;
   const recPos = A.rec || A.registry;
@@ -827,6 +896,10 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   let cloudBoundary = null,
     cloudFloor = null,
     assetNodes = [];
+  let graphBoundary = null,
+    personNodes = [],
+    patternNode = null,
+    sourceNodes = [];
 
   function serverTower(pos, color) {
     const g = new THREE.Group();
@@ -1126,11 +1199,9 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       leafNodes.push(node);
       nodes[L.id] = node;
     });
-  } else {
-    /* ---------- cloud region ---------- */
+  } else if (sceneName === "cloud") {
     nodes.site = serverTower(A.site, C.mint);
 
-    /* resolver octahedron */
     const dmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -1156,7 +1227,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     nodes.dns = resolverNode;
 
-    /* provider boundary — the platform itself is out of scope */
     const bgeo = new THREE.BoxGeometry(7.6, 6.0, 3.8);
     const bmesh = new THREE.Mesh(
       bgeo,
@@ -1189,7 +1259,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     cloudFloor.position.set(5.4, 0.03, 0.1);
     scene.add(cloudFloor);
 
-    /* storage buckets */
     [
       ["assets", C.mint],
       ["backup", C.amber],
@@ -1247,7 +1316,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       nodes[id] = node;
     });
 
-    /* SaaS tenant: stacked app plates */
     const ap = A.app;
     const appGroup = new THREE.Group();
     appGroup.position.set(ap[0], ap[1], ap[2]);
@@ -1290,7 +1358,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     assetNodes.push(appNode);
     nodes.app = appNode;
 
-    /* orphaned endpoint: dashed shell, dead until proven */
     const op = A.orphan;
     const orMat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -1333,6 +1400,233 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     assetNodes.push(orNode);
     nodes.orphan = orNode;
+  } else {
+    /* ---------- staff: public profile graph ---------- */
+    /* public sources: careers billboard, code forge, public index */
+    const jobsGroup = new THREE.Group();
+    jobsGroup.position.set(...A.jobs);
+    const jm = blueprint();
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 0.12), jm);
+    const je = edges(board, C.amber, 0.7);
+    jobsGroup.add(board);
+    [-0.34, 0, 0.34].forEach((y, i) => {
+      const lm = new THREE.MeshBasicMaterial({
+        color: C.amber,
+        transparent: true,
+        opacity: 0.5,
+      });
+      glowMats.push({ m: lm, base: 0.5 });
+      const line = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.5 - i * 0.34, 0.09),
+        lm,
+      );
+      line.position.set(-0.12 + i * 0.12, y, 0.07);
+      jobsGroup.add(line);
+    });
+    scene.add(jobsGroup);
+    disc(A.jobs[0], A.jobs[2], C.amber, 2.8, 0.22);
+    sourceNodes.push({ mesh: jobsGroup, baseY: A.jobs[1] });
+
+    const forgeGroup = new THREE.Group();
+    forgeGroup.position.set(...A.forge);
+    const fm = blueprint();
+    const repo = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), fm);
+    const fe = edges(repo, C.violet, 0.75);
+    forgeGroup.add(repo);
+    for (let i = 0; i < 4; i++) {
+      const cm = new THREE.MeshStandardMaterial({
+        color: C.violet,
+        emissive: C.violet,
+        emissiveIntensity: 0.8,
+      });
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), cm);
+      dot.position.set(-0.45 + i * 0.3, -0.75, 0.68);
+      forgeGroup.add(dot);
+    }
+    scene.add(forgeGroup);
+    disc(A.forge[0], A.forge[2], C.violet, 2.8, 0.22);
+    sourceNodes.push({ mesh: forgeGroup, baseY: A.forge[1] });
+
+    const im = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.cyan,
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 1,
+    });
+    solidMats.push({ m: im, base: 1 });
+    const iOct = new THREE.Mesh(new THREE.OctahedronGeometry(0.58, 0), im);
+    iOct.position.set(...A.index);
+    const ie = edges(iOct, C.cyan, 0.8);
+    scene.add(iOct);
+    ring(A.index[0], 0.04, A.index[2], 1.0, C.cyan);
+    disc(A.index[0], A.index[2], C.cyan, 2.4, 0.22);
+    resolverNode = { mesh: iOct, edge: ie, mat: im, baseY: A.index[1] };
+    nodes.index = resolverNode;
+
+    /* graph boundary */
+    const ggeo = new THREE.BoxGeometry(7.4, 5.6, 3.2);
+    const gmesh = new THREE.Mesh(
+      ggeo,
+      new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    gmesh.position.set(5.4, 3.4, 0);
+    graphBoundary = new THREE.LineSegments(
+      new THREE.EdgesGeometry(ggeo),
+      new THREE.LineDashedMaterial({
+        color: 0x4e86c8,
+        transparent: true,
+        opacity: 0.08,
+        dashSize: 0.24,
+        gapSize: 0.18,
+      }),
+    );
+    graphBoundary.computeLineDistances();
+    gmesh.add(graphBoundary);
+    scene.add(gmesh);
+
+    /* people on pedestals + reporting lines from the lead */
+    PEOPLE.forEach((P) => {
+      const p = A[P.id];
+      const mat = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.62,
+        metalness: 0.18,
+        emissive: P.color,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.07,
+      });
+      const g = new THREE.Group();
+      g.position.set(p[0], 0, p[2]);
+      const torso = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.24, 0.42, 6, 16),
+        mat,
+      );
+      torso.position.y = p[1] + 0.48;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 14), mat);
+      head.position.y = p[1] + 1.02;
+      const e1 = edges(torso, P.color, 0.18),
+        e2 = edges(head, P.color, 0.18);
+      g.add(torso, head);
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.6, 0.08, 26),
+        blueprint(),
+      );
+      pedestal.position.y = p[1];
+      g.add(pedestal);
+      scene.add(g);
+      const glow = sprite(P.color, 2.0, 0.5);
+      glow.position.set(p[0], p[1] + 0.7, p[2]);
+      const r = ring(p[0], p[1] + 0.06, p[2], 0.72, P.color);
+      disc(p[0], p[2], P.color, 2.2, 0.18);
+
+      let line = null;
+      if (P.id !== "lead") {
+        const a = A.lead,
+          N = 20,
+          arr = new Float32Array(N * 3);
+        for (let k = 0; k < N; k++) {
+          const t = k / (N - 1);
+          arr[k * 3] = a[0] + (p[0] - a[0]) * t;
+          arr[k * 3 + 1] =
+            a[1] +
+            0.2 +
+            (p[1] + 1.1 - (a[1] + 0.2)) * t +
+            Math.sin(t * Math.PI) * 0.18;
+          arr[k * 3 + 2] = a[2] + (p[2] - a[2]) * t;
+        }
+        const lg = new THREE.BufferGeometry();
+        lg.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+        line = new THREE.Line(
+          lg,
+          new THREE.LineBasicMaterial({
+            color: P.color,
+            transparent: true,
+            opacity: 0.08,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        line.frustumCulled = false;
+        scene.add(line);
+      }
+      const node = {
+        id: P.id,
+        col: P.color,
+        mat,
+        edges: [e1.material, e2.material],
+        glow,
+        ring: r,
+        mesh: g,
+        line,
+        N: 20,
+        baseY: p[1],
+        at: personAt[P.id] ?? 1e9,
+      };
+      personNodes.push(node);
+      nodes[P.id] = node;
+    });
+
+    /* derived email pattern plate */
+    const ptex = (() => {
+      const cv = document.createElement("canvas");
+      cv.width = 512;
+      cv.height = 128;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, 512, 128);
+      g.strokeStyle = "#FF8A3D";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, 504, 120);
+      g.font = "600 34px monospace";
+      g.fillStyle = "#FF8A3D";
+      g.fillText("f.last@acme-corp.example", 22, 58);
+      g.font = "20px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("inferred · unverified", 22, 96);
+      return new THREE.CanvasTexture(cv);
+    })();
+    const pp = A.pattern;
+    const pmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.3,
+      emissive: C.orange,
+      emissiveIntensity: 0.05,
+      transparent: true,
+      opacity: 0.07,
+    });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.66, 0.12), pmat);
+    plate.position.set(pp[0], pp[1], pp[2]);
+    const pe = edges(plate, C.orange, 0.18);
+    const pface = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.44, 0.56),
+      new THREE.MeshBasicMaterial({
+        map: ptex,
+        transparent: true,
+        opacity: 0.1,
+      }),
+    );
+    pface.position.z = 0.07;
+    plate.add(pface);
+    scene.add(plate);
+    const pglow = sprite(C.orange, 2.6, 0.5);
+    pglow.position.set(pp[0], pp[1], pp[2]);
+    const pring = ring(pp[0], 0.05, pp[2], 1.3, C.orange);
+    disc(pp[0], pp[2], C.orange, 3.0, 0.18);
+    patternNode = {
+      mat: pmat,
+      edge: pe.material,
+      face: pface.material,
+      glow: pglow,
+      ring: pring,
+      mesh: plate,
+      at: patternAt ?? 1e9,
+    };
+    nodes.pattern = patternNode;
   }
 
   /* event visuals */
@@ -1398,7 +1692,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   /* HTML labels — measured once, faded by depth, de-collided by real box overlap */
   const nodeLbls = S.labels.map((n) => {
     const el = document.createElement("span");
-    el.className = "n-label" + (n.leaf || n.asset ? " leaf" : "");
+    el.className = "n-label" + (n.leaf || n.asset || n.person ? " leaf" : "");
     el.textContent = n.t;
     el.style.borderLeftColor = hex(n.c);
     labelsEl.appendChild(el);
@@ -1483,6 +1777,13 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
     if (n.asset) {
       const p = clamp01((T - (assetAt[n.id] ?? 1e9)) / 0.7);
+      if (p < 0.35) return 0;
+      return focusId === n.id ? 1 : 0.5 + 0.3 * p;
+    }
+    if (n.person) {
+      const at =
+        n.person === "pattern" ? (patternAt ?? 1e9) : (personAt[n.id] ?? 1e9);
+      const p = clamp01((T - at) / 0.7);
       if (p < 0.35) return 0;
       return focusId === n.id ? 1 : 0.5 + 0.3 * p;
     }
@@ -1659,6 +1960,52 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
   }
 
+  function updateStaff(T, time, drift) {
+    const gp = graphAt === null ? 1 : clamp01((T - graphAt) / 1);
+    graphBoundary.material.opacity = (0.06 + 0.2 * gp) * glowK;
+
+    personNodes.forEach((n) => {
+      const p = clamp01((T - n.at) / 0.7);
+      const f = focusId === n.id ? 0.35 : 0;
+      n.mat.opacity = (0.07 + 0.85 * p) * (xray ? 0.3 : 1);
+      n.mat.emissiveIntensity = (0.05 + 0.45 * p + f) * glowK;
+      n.edges.forEach((m) => {
+        m.opacity = 0.18 + 0.6 * p + f * 0.4;
+      });
+      n.glow.visible = p > 0.02;
+      n.glow.material.opacity = (0.4 * p + f * 0.35) * glowK;
+      n.ring.material.opacity = (0.12 + 0.4 * p + f * 0.3) * glowK;
+      if (n.line) {
+        const lp = clamp01((T - Math.max(n.at, personAt.lead ?? 1e9)) / 0.8);
+        n.line.material.opacity = (0.06 + 0.5 * lp) * glowK;
+        n.line.geometry.setDrawRange(
+          0,
+          Math.max(2, Math.round(2 + (n.N - 2) * lp)),
+        );
+      }
+      if (drift) n.mesh.position.y = Math.sin(time * 0.9 + n.baseY) * 0.05;
+    });
+
+    const pp = clamp01((T - patternNode.at) / 0.8);
+    const pf = focusId === "pattern" ? 0.35 : 0;
+    patternNode.mat.opacity = (0.07 + 0.85 * pp) * (xray ? 0.3 : 1);
+    patternNode.mat.emissiveIntensity = (0.05 + 0.4 * pp + pf) * glowK;
+    patternNode.edge.opacity = 0.18 + 0.6 * pp + pf * 0.4;
+    patternNode.face.opacity = 0.08 + 0.92 * pp;
+    patternNode.glow.visible = pp > 0.02;
+    patternNode.glow.material.opacity = (0.4 * pp + pf * 0.35) * glowK;
+    patternNode.ring.material.opacity = (0.12 + 0.4 * pp) * glowK;
+
+    if (drift) {
+      sourceNodes.forEach((s, i) => {
+        s.mesh.position.y = s.baseY + Math.sin(time * 0.8 + i) * 0.1;
+      });
+      resolverNode.mesh.position.y =
+        resolverNode.baseY + Math.sin(time * 1.1) * 0.1;
+      resolverNode.mesh.rotation.y += 0.005;
+    }
+  }
+
   const pktLabels = [];
   function render(T, time) {
     const drift = driftOn && !reduced;
@@ -1678,6 +2025,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sceneName === "tower") updateTower(T);
     if (sceneName === "domain") updateDomain(T, time, drift);
     if (sceneName === "cloud") updateCloud(T, time, drift);
+    if (sceneName === "staff") updateStaff(T, time, drift);
     ["web", "ns", "site"].forEach((k) => {
       if (nodes[k]?.leds)
         nodes[k].leds.forEach((l) => {
@@ -1879,6 +2227,9 @@ function build2D(mount, labelsEl, events, opts) {
     rootAt = opts.rootAt ?? 0;
   const assetAt = opts.assetAt || {},
     cloudAt = opts.cloudAt ?? 0;
+  const personAt = opts.personAt || {},
+    patternAt = opts.patternAt ?? 1e9,
+    graphAt = opts.graphAt ?? 0;
   labelsEl.style.display = "none";
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -1960,7 +2311,52 @@ function build2D(mount, labelsEl, events, opts) {
   };
 
   let regionRect = null;
-  if (sceneName === "cloud") {
+  if (sceneName === "staff") {
+    regionRect = el("rect", {
+      x: 430,
+      y: 120,
+      width: 520,
+      height: 380,
+      rx: 18,
+      fill: "#0E2740",
+      "fill-opacity": 0.15,
+      stroke: "#4E86C8",
+      "stroke-opacity": 0.22,
+      "stroke-dasharray": "8 7",
+      "stroke-width": 1.5,
+    });
+    const rt = el("text", {
+      x: 690,
+      y: 110,
+      fill: "#8FA9C4",
+      "font-size": 12,
+      "text-anchor": "middle",
+      "font-family": "JetBrains Mono, monospace",
+    });
+    rt.textContent = "PROFILE GRAPH";
+    box("pent", 110, 400, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(110, 400);
+    box("jobs", 200, 100, 160, 60, "CAREERS", C.amber);
+    box("forge", 430, 90, 160, 60, "CODE FORGE", C.violet);
+    box("index", 260, 290, 150, 54, "PUBLIC INDEX", C.cyan);
+    box("lead", 690, 190, 150, 64, "IT LEAD", C.ice);
+    box("ops", 540, 330, 130, 60, "OPS", C.cyan);
+    box("dev", 690, 330, 130, 60, "DEV", C.violet);
+    box("support", 850, 330, 130, 60, "BOT", C.mint);
+    box("pattern", 690, 450, 270, 54, "f.last@ · inferred", C.orange);
+    ["ops", "dev", "support"].forEach((id) =>
+      el("line", {
+        x1: 690,
+        y1: 222,
+        x2: P[id][0],
+        y2: P[id][1] - 30,
+        stroke: "#4E86C8",
+        "stroke-opacity": 0.25,
+        "stroke-width": 1.4,
+        class: "link-" + id,
+      }),
+    );
+  } else if (sceneName === "cloud") {
     regionRect = el("rect", {
       x: 430,
       y: 110,
@@ -2158,6 +2554,26 @@ function build2D(mount, labelsEl, events, opts) {
       ["assets", "backup", "app", "orphan"].forEach((id) =>
         fade(id, clamp01((T - (assetAt[id] ?? 1e9)) / 0.7)),
       );
+    }
+    if (sceneName === "staff") {
+      const gp = clamp01((T - graphAt) / 1);
+      regionRect.setAttribute("stroke-opacity", 0.06 + 0.22 * gp);
+      ["lead", "ops", "dev", "support"].forEach((id) => {
+        const p = clamp01((T - (personAt[id] ?? 1e9)) / 0.7);
+        fade(id, p);
+        const link = svg.querySelector(".link-" + id);
+        if (link)
+          link.setAttribute(
+            "stroke-opacity",
+            0.06 +
+              0.5 *
+                clamp01(
+                  (T - Math.max(personAt[id] ?? 1e9, personAt.lead ?? 1e9)) /
+                    0.8,
+                ),
+          );
+      });
+      fade("pattern", clamp01((T - patternAt) / 0.8));
     }
     for (const v of visuals) {
       const ev = v.ev;
