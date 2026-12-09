@@ -3,65 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Enumeration Principles · TRACE — Footprinting Explainer</title>
+    <title>Staff · TRACE — Footprinting Explainer</title>
     <meta
       name="description"
-      content="Learn footprinting the visual way. Lesson 01: the three enumeration principles every penetration tester lives by — live 3D packets, real commands, and a beginner-friendly mission log."
+      content="Lesson 05: staff OSINT for beginners — job ads leak the stack, commit metadata leaks emails, public org membership draws the team chart. Learn naming conventions, confidence marking and the ethics of people-shaped reconnaissance."
     />
     <meta
       name="keywords"
-      content="footprinting, enumeration, penetration testing, cybersecurity for beginners, recon, passive reconnaissance, whois, curl, three.js"
+      content="staff OSINT, theHarvester, git commit email leak, naming convention, job posting reconnaissance, public org membership, data minimization, pentest ethics"
     />
     <meta name="author" content="TRACE — Footprinting Explainer" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#04090F" />
-    <link rel="canonical" href="https://trace-explainer.app/" />
-    <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://trace-explainer.app/pages/staff.html" />
+    <meta property="og:type" content="article" />
     <meta property="og:site_name" content="TRACE — Footprinting Explainer" />
-    <meta property="og:title" content="Enumeration Principles · TRACE" />
+    <meta property="og:title" content="Staff · TRACE" />
     <meta
       property="og:description"
-      content="Watch requests fly in 3D. Learn the three enumeration principles every pentester lives by — in one minute."
+      content="People leak infrastructure. Watch a public profile graph assemble in 3D — and learn where the ethical line sits."
     />
-    <meta property="og:url" content="https://trace-explainer.app/" />
+    <meta
+      property="og:url"
+      content="https://trace-explainer.app/pages/staff.html"
+    />
     <meta
       property="og:image"
       content="https://trace-explainer.app/assets/og-cover.svg"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Enumeration Principles · TRACE" />
+    <meta name="twitter:title" content="Staff · TRACE" />
     <meta
       name="twitter:description"
-      content="Footprinting taught with live 3D packets, real commands and zero jargon."
+      content="Staff OSINT taught with live 3D packets, real commands and a hard ethical line."
     />
     <meta
       name="twitter:image"
       content="https://trace-explainer.app/assets/og-cover.svg"
     />
-    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/core.css" />
-    <link rel="stylesheet" href="css/lesson.css" />
+    <link rel="stylesheet" href="../css/core.css" />
+    <link rel="stylesheet" href="../css/lesson.css" />
+    <link rel="stylesheet" href="../css/staff.css" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "LearningResource",
-        "name": "Enumeration Principles",
-        "description": "Interactive 3D lesson teaching the three core enumeration principles for penetration testers: look past the surface, read silence as data, and use public records.",
+        "name": "Staff",
+        "description": "Interactive 3D lesson on staff OSINT: inferring the technology stack from job ads, extracting emails from public commit metadata, deriving naming conventions, mapping public team structure and handling breach exposure in aggregate.",
         "educationalLevel": "Beginner",
         "learningResourceType": "Interactive simulation",
         "inLanguage": "en",
         "isAccessibleForFree": true,
-        "position": 1,
+        "position": 5,
         "teaches": [
-          "Enumeration mindset",
-          "Passive vs active reconnaissance",
-          "Interpreting filtered, closed and alive responses"
+          "People-shaped reconnaissance",
+          "Naming convention inference",
+          "Confidence marking",
+          "Data minimization and OSINT ethics"
         ],
         "isPartOf": {
           "@type": "Course",
@@ -410,15 +415,42 @@
             <path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4.5 19.5h15" />
           </g>
         </symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M7 18h10a4 4 0 00.6-7.96A5.5 5.5 0 006.1 9.2A3.9 3.9 0 007 18z"
+            />
+          </g>
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+            <path
+              d="M16 5.6a3.2 3.2 0 010 6.3M17.5 14.9c2 .7 3.2 2.4 3.2 4.6"
+            />
+          </g>
+        </symbol>
       </defs>
     </svg>
 
     <aside id="sidebar" class="sidebar" aria-label="Course navigation">
       <div class="sb-head">
-        <a class="brand" href="./index.html">
+        <a class="brand" href="../index.html">
           <img
             class="logo"
-            src="assets/logo.svg"
+            src="../assets/logo.svg"
             alt="TRACE logo"
             width="38"
             height="38"
@@ -449,7 +481,7 @@
       <nav id="nav-tree" class="sb-nav" aria-label="Curriculum"></nav>
       <div class="sb-foot">
         <div class="sb-progress sb-label">
-          <span>Course progress</span><span id="nav-progress-text">1 / 23</span>
+          <span>Course progress</span><span id="nav-progress-text">5 / 23</span>
           <span class="bar"><i id="nav-progress-bar"></i></span>
         </div>
         <p class="ethics-mini sb-label">
@@ -465,12 +497,12 @@
         <svg class="icon"><use href="#i-menu" /></svg>
       </button>
       <nav class="crumbs" aria-label="Breadcrumb">
-        <span>Introduction</span><span class="sep">/</span
-        ><strong aria-current="page">Enumeration Principles</strong>
+        <span>Infrastructure</span><span class="sep">/</span
+        ><strong aria-current="page">Staff</strong>
       </nav>
       <span
         class="sim-chip"
-        data-tip="Every packet here is a simulation against documentation IPs."
+        data-tip="Every person, handle and packet here is fictional and simulated."
         ><i></i>SIMULATION</span
       >
       <div class="tb-actions">
@@ -504,19 +536,19 @@
         </div>
 
         <header class="lesson-head reveal" style="--d: 0s">
-          <p class="kicker">Introduction · Lesson 01</p>
-          <h1>Enumeration <em>Principles</em></h1>
+          <p class="kicker">Infrastructure-Based · Lesson 05</p>
+          <h1>Staff</h1>
           <p class="standfirst">
-            Before tools, a mindset.
-            <button class="term" data-term="enumeration">Enumeration</button>
-            means asking a target careful questions — and treating
-            <strong>every answer, even silence,</strong> as a clue.
+            People leak infrastructure. A job ad names the firewall, a
+            <button class="term" data-term="commit">commit</button> carries an
+            address, a public team list draws the org chart. Your job is to
+            collect <strong>patterns, not people</strong>.
           </p>
           <div class="meta-chips">
-            <span class="chip">⏱ ~6 min</span><span class="chip">Beginner</span
-            ><span class="chip">3 principles</span>
+            <span class="chip">⏱ ~8 min</span><span class="chip">Beginner</span
+            ><span class="chip">4 sources</span>
             <span class="chip scenario"
-              ><svg class="icon"><use href="#i-shield" /></svg>Acme Corp ·
+              ><svg class="icon"><use href="#i-shield" /></svg>Fictional staff ·
               authorized test</span
             >
           </div>
@@ -534,7 +566,7 @@
               <p class="kicker">Pentester · you</p>
               <div
                 class="actor-art"
-                data-tip="That's you — hands on the keyboard, exposure low."
+                data-tip="Public reading only. No packet ever touches a person."
                 tabindex="0"
               >
                 <svg
@@ -543,7 +575,7 @@
                   role="img"
                 >
                   <defs>
-                    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="pg5" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0" stop-color="#2CE8D5" />
                       <stop offset="1" stop-color="#2D7DFF" />
                     </linearGradient>
@@ -581,7 +613,7 @@
                     width="60"
                     height="34"
                     rx="3"
-                    fill="url(#pg)"
+                    fill="url(#pg5)"
                     opacity=".22"
                     transform="skewX(-4)"
                   />
@@ -591,10 +623,9 @@
                     font-size="7"
                     fill="#2CE8D5"
                   >
-                    <text x="76" y="78">&gt; curl -sI</text>
-                    <text x="76" y="88" fill="#46F2A6">200 OK</text>
+                    <text x="76" y="78">&gt; git log</text>
+                    <text x="76" y="88" fill="#FF8A3D">f.last@</text>
                   </g>
-                  <!-- hands -->
                   <path
                     d="M70 104 q10-6 20-2"
                     stroke="#1B3A57"
@@ -609,7 +640,6 @@
                     fill="none"
                     stroke-linecap="round"
                   />
-                  <!-- keyboard -->
                   <rect
                     x="52"
                     y="102"
@@ -753,7 +783,7 @@
                   <i></i><i></i><i></i><i></i>
                 </div>
                 <p class="actor-why" id="pent-why">
-                  Just reading the contract. Zero traffic.
+                  Reading the rules of engagement.
                 </p>
               </div>
             </article>
@@ -774,62 +804,84 @@
               <p class="vp-hint">
                 drag to orbit · scroll to zoom · no auto-spin
               </p>
+              <div class="vp-legend" aria-hidden="true">
+                <span style="--c: #ffc24d"><i></i>job ads</span>
+                <span style="--c: #9d7bff"><i></i>code</span>
+                <span style="--c: #ff8a3d"><i></i>inferred</span>
+                <span style="--c: #46f2a6"><i></i>observed</span>
+              </div>
             </div>
 
             <article class="actor st-idle" id="actor-target">
-              <p class="kicker">Target · acme corp</p>
+              <p class="kicker">Target · public profile graph</p>
               <div
                 class="actor-art"
-                data-tip="Acme's edge: web server behind a firewall."
+                data-tip="Roles and handles assembled from public sources — not dossiers."
                 tabindex="0"
               >
                 <svg
-                  viewBox="0 0 200 132"
-                  aria-label="Acme server rack behind a shield"
+                  viewBox="0 0 200 138"
+                  aria-label="An org chart of public role profiles"
                   role="img"
                 >
-                  <path
-                    d="M100 10 L162 30 v40 c0 34-26 50-62 58-36-8-62-24-62-58 V30 Z"
+                  <rect
+                    x="24"
+                    y="18"
+                    width="152"
+                    height="106"
+                    rx="14"
                     fill="none"
                     stroke="#2D7DFF"
-                    stroke-opacity=".35"
-                    stroke-width="1.5"
+                    stroke-opacity=".3"
+                    stroke-width="1.4"
+                    stroke-dasharray="6 5"
                   />
-                  <rect
-                    x="66"
-                    y="34"
-                    width="68"
-                    height="76"
-                    rx="6"
-                    fill="#0E2233"
+                  <path
+                    d="M100 60 L60 96 M100 60 L100 96 M100 60 L140 96"
+                    stroke="#2CE8D5"
+                    stroke-opacity=".35"
+                    stroke-width="1.3"
+                    fill="none"
+                  />
+                  <g class="leds">
+                    <circle class="led" cx="100" cy="46" r="9" />
+                    <circle class="led" cx="60" cy="102" r="7" />
+                    <circle class="led" cx="100" cy="102" r="7" />
+                    <circle class="led" cx="140" cy="102" r="7" />
+                  </g>
+                  <g
+                    fill="none"
                     stroke="#2CE8D5"
                     stroke-opacity=".4"
-                    stroke-width="1.5"
-                  />
-                  <g fill="#123049">
-                    <rect x="74" y="42" width="52" height="16" rx="3" />
-                    <rect x="74" y="64" width="52" height="16" rx="3" />
-                    <rect x="74" y="86" width="52" height="16" rx="3" />
+                    stroke-width="1.2"
+                  >
+                    <circle cx="100" cy="46" r="13" />
+                    <circle cx="60" cy="102" r="11" />
+                    <circle cx="100" cy="102" r="11" />
+                    <circle cx="140" cy="102" r="11" />
                   </g>
-                  <g class="leds">
-                    <circle class="led" cx="82" cy="50" r="2.6" />
-                    <circle class="led" cx="82" cy="72" r="2.6" />
-                    <circle class="led" cx="82" cy="94" r="2.6" />
-                  </g>
-                  <g stroke="#5A7BA0" stroke-width="1.4">
-                    <path d="M92 50h28M92 72h28M92 94h28" />
-                  </g>
+                  <text
+                    x="100"
+                    y="14"
+                    text-anchor="middle"
+                    font-family="Chakra Petch, sans-serif"
+                    font-size="9"
+                    fill="#6B87A6"
+                    letter-spacing="2"
+                  >
+                    PUBLIC ONLY
+                  </text>
                 </svg>
               </div>
-              <h3>acme-corp.example</h3>
-              <p class="actor-ip">203.0.113.10</p>
+              <h3>Acme staff footprint</h3>
+              <p class="actor-ip">roles · handles · conventions</p>
               <div class="lamp-block">
                 <p class="meter-label">
                   <i class="lamp" id="target-lamp"></i
                   ><strong id="target-state">IDLE</strong>
                 </p>
                 <p class="actor-why" id="target-text">
-                  Serving customers, unaware of you.
+                  Public traces exist. Nobody has read them yet.
                 </p>
                 <p class="actor-log" id="target-log">log: —</p>
               </div>
@@ -905,6 +957,207 @@
           </div>
         </section>
 
+        <!-- handling rules -->
+        <section aria-label="Handling rules">
+          <div class="staff-head reveal">
+            <p class="kicker">
+              <svg class="icon"><use href="#i-shield" /></svg>Handling rules
+            </p>
+            <h2>Read these before the first command</h2>
+          </div>
+          <div class="rules">
+            <article class="rule-card reveal" style="--d: 0s">
+              <span class="rc-n">1</span>
+              <h3>Patterns, not people</h3>
+              <p>
+                Record the convention and the role. Never build a personal
+                dossier.
+              </p>
+            </article>
+            <article class="rule-card reveal" style="--d: 0.05s">
+              <span class="rc-n">2</span>
+              <h3>No contact</h3>
+              <p>
+                No email, no calls, no
+                <button class="term" data-term="phishing">phishing</button>
+                without a separate written scope.
+              </p>
+            </article>
+            <article class="rule-card reveal" style="--d: 0.1s">
+              <span class="rc-n">3</span>
+              <h3>No credential use</h3>
+              <p>
+                A found password is evidence. Using it is a different,
+                unauthorised act.
+              </p>
+            </article>
+            <article class="rule-card reveal" style="--d: 0.15s">
+              <span class="rc-n">4</span>
+              <h3>No dumps</h3>
+              <p>
+                Aggregate
+                <button class="term" data-term="breach">breach</button> checks
+                only. Never download a
+                <button class="term" data-term="dump">dump</button>.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <!-- stack inference -->
+        <section aria-label="Stack inference board">
+          <div class="staff-head reveal">
+            <p class="kicker">
+              <svg class="icon"><use href="#i-layers" /></svg>Stack inference
+            </p>
+            <h2>What the job ads gave away</h2>
+            <span class="chip staff-count" id="stack-count"
+              >0 / 4 technologies</span
+            >
+          </div>
+          <div class="stack" id="stack">
+            <button
+              type="button"
+              class="tech"
+              data-tech="0"
+              style="--tc: #ffc24d"
+            >
+              <div class="t-top">
+                <span class="t-src">careers page</span
+                ><svg class="icon t-lock"><use href="#i-lock" /></svg>
+              </div>
+              <h3>Fortinet</h3>
+              <span class="t-role">Perimeter firewall and VPN.</span>
+            </button>
+            <button
+              type="button"
+              class="tech"
+              data-tech="1"
+              style="--tc: #2d7dff"
+            >
+              <div class="t-top">
+                <span class="t-src">careers page</span
+                ><svg class="icon t-lock"><use href="#i-lock" /></svg>
+              </div>
+              <h3>VMware</h3>
+              <span class="t-role">Virtualisation layer.</span>
+            </button>
+            <button
+              type="button"
+              class="tech"
+              data-tech="2"
+              style="--tc: #ff8a3d"
+            >
+              <div class="t-top">
+                <span class="t-src">careers page</span
+                ><svg class="icon t-lock"><use href="#i-lock" /></svg>
+              </div>
+              <h3>Jenkins</h3>
+              <span class="t-role">CI runner, often internal.</span>
+            </button>
+            <button
+              type="button"
+              class="tech"
+              data-tech="3"
+              style="--tc: #2ce8d5"
+            >
+              <div class="t-top">
+                <span class="t-src">careers page</span
+                ><svg class="icon t-lock"><use href="#i-lock" /></svg>
+              </div>
+              <h3>Kubernetes</h3>
+              <span class="t-role">Container orchestration.</span>
+            </button>
+          </div>
+
+          <div class="pattern-card reveal" id="pattern-card">
+            <div class="pc-left">
+              <p class="kicker">Derived convention</p>
+              <code id="pattern-formula">•.••••@••••••••••••••••</code>
+              <p class="pc-note">
+                Two observed addresses share one shape. That is a
+                <strong>hypothesis</strong> — write it down with its confidence,
+                never as a verified list.
+              </p>
+            </div>
+            <span class="pc-badge" id="pattern-state">not yet derived</span>
+          </div>
+
+          <div class="roles reveal" id="roles">
+            <div class="r-head">
+              <strong>Role graph</strong
+              ><span
+                >handles only ·
+                <button class="term" data-term="minimization">
+                  minimized
+                </button></span
+              >
+              <span class="chip" id="role-count">0 / 4 profiles</span>
+            </div>
+            <div class="role-row head" aria-hidden="true">
+              <span>Handle</span><span>Team</span><span>Source</span
+              ><span>Confidence</span>
+            </div>
+            <button type="button" class="role-row" data-role="0">
+              <span class="rh">••••••••</span><span>—</span><span>—</span
+              ><span class="conf">—</span>
+            </button>
+            <button type="button" class="role-row" data-role="1">
+              <span class="rh">••••••••</span><span>—</span><span>—</span
+              ><span class="conf">—</span>
+            </button>
+            <button type="button" class="role-row" data-role="2">
+              <span class="rh">••••••••</span><span>—</span><span>—</span
+              ><span class="conf">—</span>
+            </button>
+            <button type="button" class="role-row" data-role="3">
+              <span class="rh">••••••••</span><span>—</span><span>—</span
+              ><span class="conf">—</span>
+            </button>
+          </div>
+
+          <div class="reports" id="reports">
+            <article class="report" data-report="0">
+              <div class="rp-top">
+                <span class="rp-id">F-01</span
+                ><span class="sev medium">Medium</span>
+              </div>
+              <h3>Public commit metadata discloses staff addresses</h3>
+              <p class="rp-line">
+                <b>Evidence:</b> the public repository
+                <code>acme-corp/infra</code> exposes author emails; two
+                addresses share the shape <code>f.last@</code>.
+              </p>
+              <p class="rp-line">
+                <b>Fix:</b> enable commit-email privacy, rewrite history where
+                feasible, and brief staff on metadata leakage.
+              </p>
+              <button type="button" class="btn rp-copy">
+                <svg class="icon"><use href="#i-copy" /></svg>Copy finding
+              </button>
+            </article>
+            <article class="report" data-report="1">
+              <div class="rp-top">
+                <span class="rp-id">F-02</span
+                ><span class="sev medium">Medium</span>
+              </div>
+              <h3>Internal hostnames in a public example config</h3>
+              <p class="rp-line">
+                <b>Evidence:</b> <code>.env.example</code> in a public repo
+                names <code>sql01.corp.acme-corp.example</code> and an internal
+                service account.
+              </p>
+              <p class="rp-line">
+                <b>Fix:</b> replace internal names with placeholders, and add a
+                pre-commit secret and hostname scan.
+              </p>
+              <button type="button" class="btn rp-copy">
+                <svg class="icon"><use href="#i-copy" /></svg>Copy finding
+              </button>
+            </article>
+          </div>
+        </section>
+
         <section
           class="feed-wrap reveal"
           style="--d: 0.16s"
@@ -920,48 +1173,79 @@
         <section id="study" aria-label="Study guide">
           <div class="sec-head reveal">
             <p class="kicker">Field guide</p>
-            <h2>The three principles</h2>
+            <h2>Six places people leave infrastructure</h2>
           </div>
           <div class="principle-cards">
-            <article class="p-card reveal" data-principle="1" style="--d: 0s">
-              <span class="p-chip">Principle 01</span>
-              <h3>More than meets the eye</h3>
-              <p>The visible site is the lobby, not the building.</p>
-              <p class="hook">
-                Hook:
-                <button class="term" data-term="headers">headers</button> are
-                the backstage pass.
+            <article class="p-card reveal" style="--d: 0s">
+              <span class="p-chip">Job ads</span>
+              <h3>The stack they advertise</h3>
+              <p>
+                Requirements list the exact products they run — and often the
+                version.
               </p>
-              <code class="example">x-powered-by: PHP/7.4.3 → unpatched</code>
-            </article>
-            <article
-              class="p-card reveal"
-              data-principle="2"
-              style="--d: 0.07s"
-            >
-              <span class="p-chip">Principle 02</span>
-              <h3>Seen vs unseen</h3>
-              <p>Silence, refusal and reply are three different answers.</p>
-              <p class="hook">Hook: no answer <em>is</em> an answer.</p>
+              <p class="hook">Hook: a job ad is a free inventory.</p>
               <code class="example"
-                >timeout→<button class="term" data-term="filtered">
-                  filtered
-                </button>
-                · refused→closed · 200→alive</code
+                >"3+ years Fortinet, VMware, Jenkins" → perimeter, hypervisor,
+                CI</code
               >
             </article>
-            <article
-              class="p-card reveal"
-              data-principle="3"
-              style="--d: 0.14s"
-            >
-              <span class="p-chip">Principle 03</span>
-              <h3>There is always another way</h3>
-              <p>Public records answer without touching the target.</p>
-              <p class="hook">Hook: ask the library, not the house.</p>
+            <article class="p-card reveal" style="--d: 0.05s">
+              <span class="p-chip">Code</span>
+              <h3>Every commit is signed</h3>
+              <p>
+                <button class="term" data-term="metadata">Metadata</button>
+                carries an author email even when the code is harmless.
+              </p>
+              <p class="hook">Hook: the envelope, not the letter.</p>
+              <code class="example">git log --format='%ae' | sort -u</code>
+            </article>
+            <article class="p-card reveal" style="--d: 0.1s">
+              <span class="p-chip">Convention</span>
+              <h3>One shape, many guesses</h3>
+              <p>
+                Two addresses reveal a
+                <button class="term" data-term="convention">convention</button>.
+                Everything you generate from it is a guess.
+              </p>
+              <p class="hook">Hook: a pattern is a hypothesis.</p>
               <code class="example"
-                ><button class="term" data-term="whois">whois</button> →
-                registrar · name servers · org</code
+                >d.reyes@ + k.osei@ → f.last@ (inferred)</code
+              >
+            </article>
+            <article class="p-card reveal" style="--d: 0.15s">
+              <span class="p-chip">Structure</span>
+              <h3>The team chart is public</h3>
+              <p>
+                Public org membership and profile
+                <button class="term" data-term="handle">handles</button> sketch
+                reporting lines.
+              </p>
+              <p class="hook">Hook: roles first, names last.</p>
+              <code class="example">public_members → handles → teams</code>
+            </article>
+            <article class="p-card reveal" style="--d: 0.2s">
+              <span class="p-chip">Configs</span>
+              <h3>Placeholders leak names</h3>
+              <p>
+                Example files keep real internal hostnames long after the
+                secrets are stripped.
+              </p>
+              <p class="hook">
+                Hook: <code>.env.example</code> is still a map.
+              </p>
+              <code class="example">DB_HOST=sql01.corp.acme-corp.example</code>
+            </article>
+            <article class="p-card reveal" style="--d: 0.25s">
+              <span class="p-chip">Exposure</span>
+              <h3>Aggregate, never dumps</h3>
+              <p>
+                Domain-level
+                <button class="term" data-term="breach">breach</button> counts
+                tell the story without touching stolen data.
+              </p>
+              <p class="hook">Hook: count the doors, don't take the keys.</p>
+              <code class="example"
+                >breaches?domain=… → names + affected counts</code
               >
             </article>
           </div>
@@ -972,36 +1256,53 @@
               <li>
                 <span class="num">1</span>
                 <p>
-                  Start
-                  <button class="term" data-term="passive">passive</button>. Go
-                  <button class="term" data-term="active">active</button> only
-                  inside your
-                  <button class="term" data-term="scope">scope</button> — every
-                  direct packet can be logged.
+                  <button class="term" data-term="minimization">Minimize</button
+                  >: store the handle, the team and the source. Skip birthdays,
+                  photos, addresses and family details entirely.
                 </p>
               </li>
               <li>
                 <span class="num">2</span>
                 <p>
-                  Write down every clue: header, timeout,
-                  <button class="term" data-term="subdomain">subdomain</button>.
-                  Enumeration is a notebook habit, not a tool.
+                  Inferred is not verified. Tag every generated address
+                  <em>inferred</em> in your notes, and never present it to a
+                  client as a confirmed account.
                 </p>
               </li>
               <li>
                 <span class="num">3</span>
                 <p>
-                  Old versions are gold.
-                  <button class="term" data-term="eol">End-of-life</button>
-                  software means known holes that never get patched.
+                  <button class="term" data-term="spraying">
+                    Password spraying
+                  </button>
+                  and
+                  <button class="term" data-term="phishing">phishing</button>
+                  need their own written authorization, a target list approval
+                  and a stop condition.
+                </p>
+              </li>
+              <li>
+                <span class="num">4</span>
+                <p>
+                  Domain breach search on Have I Been Pwned requires a verified
+                  API key and domain ownership proof. Without it, use the public
+                  breach list and report counts only.
+                </p>
+              </li>
+              <li>
+                <span class="num">5</span>
+                <p>
+                  <button class="term" data-term="doxxing">Doxxing</button> is
+                  never part of a test. If a finding only works by exposing a
+                  private life, it is not a finding — it is harm.
                 </p>
               </li>
             </ol>
           </div>
 
           <div class="recall reveal">
-            <span>SEE IT</span><i>→</i><span>QUESTION IT</span><i>→</i
-            ><span>ASK ELSEWHERE</span>
+            <span>READ</span><i>→</i><span>INFER</span><i>→</i><span>MARK</span
+            ><i>→</i><span>REPORT</span>
           </div>
 
           <div class="quiz reveal" id="quiz">
@@ -1011,54 +1312,56 @@
             </div>
             <div class="q" data-correct="B">
               <p class="q-text">
-                1 · Your
-                <button class="term" data-term="probe">probe</button> to
-                <code>dev.acme-corp.example</code> times out — total silence.
-                What do you write in your notes?
+                1 · Two public commit emails are
+                <code>d.reyes@acme-corp.example</code> and
+                <code>k.osei@acme-corp.example</code>. What have you actually
+                proven?
               </p>
               <div class="q-opts">
                 <button type="button" data-opt="A">
-                  <b>A</b>The host is powered off.
+                  <b>A</b>Every employee uses that format.
                 </button>
                 <button type="button" data-opt="B">
-                  <b>B</b>Something is probably filtering my traffic.
+                  <b>B</b>A likely convention — a hypothesis to mark as
+                  inferred.
                 </button>
                 <button type="button" data-opt="C">
-                  <b>C</b>The domain doesn't exist.
+                  <b>C</b>The mail server accepts those addresses.
                 </button>
                 <button type="button" data-opt="D">
-                  <b>D</b>My internet dropped.
+                  <b>D</b>The accounts share a password.
                 </button>
               </div>
               <p class="q-why" hidden>
-                Silence usually means a
-                <button class="term" data-term="firewall">firewall</button>
-                dropped the probe. A dead or missing host tends to refuse or
-                fail DNS — different clues.
+                Two samples show a shape, nothing more. Verification would mean
+                touching the mail system — a different action, needing its own
+                scope.
               </p>
             </div>
-            <div class="q" data-correct="B">
+            <div class="q" data-correct="C">
               <p class="q-text">
-                2 · Which move keeps your IP invisible to Acme's own servers?
+                2 · A public <code>.env.example</code> contains
+                <code>DB_HOST=sql01.corp.acme-corp.example</code>. What is the
+                right move?
               </p>
               <div class="q-opts">
                 <button type="button" data-opt="A">
-                  <b>A</b><code>curl -sI</code> on their site
+                  <b>A</b>Try connecting with default credentials.
                 </button>
                 <button type="button" data-opt="B">
-                  <b>B</b><code>whois acme-corp.example</code>
+                  <b>B</b>Post it publicly so it gets fixed faster.
                 </button>
                 <button type="button" data-opt="C">
-                  <b>C</b>Probing the dev host
+                  <b>C</b>Record the internal hostname as a footprint finding
+                  and stop.
                 </button>
                 <button type="button" data-opt="D">
-                  <b>D</b>Refreshing their homepage
+                  <b>D</b>Brute force the host from the internet.
                 </button>
               </div>
               <p class="q-why" hidden>
-                <code>whois</code> talks to the registry's public database.
-                Acme's servers are never contacted — that's
-                <button class="term" data-term="passive">passive</button> recon.
+                The hostname is the footprint. Connecting, publishing or
+                attacking turns reconnaissance into an unauthorised act.
               </p>
             </div>
             <button type="button" class="btn" id="quiz-reset">
@@ -1068,32 +1371,38 @@
 
           <div class="rule reveal" id="rule-banner">
             <p class="kicker">
-              <svg class="icon"><use href="#i-shield" /></svg>Pentester rule #1
+              <svg class="icon"><use href="#i-shield" /></svg>Pentester rule #5
             </p>
             <p>
-              <strong>Enumerate with questions, not just tools.</strong> What do
-              I see? What is hidden? Where else can I look? Write down every
-              answer — even silence.
+              <strong>Collect patterns, not people.</strong> Record the
+              convention, the role and the source; mark every guess as a guess;
+              and never contact a human without a separate written scope.
             </p>
           </div>
         </section>
 
-        <section class="next-row reveal" aria-label="Next lesson">
-          <a
-            href="pages/enumeration-methodology.html"
-            id="next-lesson"
-            class="next-card"
-          >
+        <section class="pager reveal" aria-label="Lesson navigation">
+          <a href="cloud-resources.html" class="next-card prev">
             <div>
-              <p class="kicker">Up next · Lesson 02</p>
-              <h3>Enumeration Methodology</h3>
+              <p class="kicker">Back · Lesson 04</p>
+              <h3>Cloud Resources</h3>
+              <p>The rented assets those same people configure.</p>
+            </div>
+            <span class="chip"
+              ><svg class="icon"><use href="#i-prev" /></svg>Review</span
+            >
+          </a>
+          <a href="#" id="next-lesson" class="next-card locked">
+            <div>
+              <p class="kicker">Up next · Lesson 06</p>
+              <h3>FTP</h3>
               <p>
-                Turn the mindset into a 6-layer climb: internet presence →
-                gateway → services → processes → privileges → OS.
+                Host-based enumeration begins: anonymous logins, banners and
+                directory listings.
               </p>
             </div>
-            <span class="chip go-chip"
-              ><svg class="icon"><use href="#i-arrow" /></svg>Start lesson</span
+            <span class="chip lock-chip"
+              ><svg class="icon"><use href="#i-lock" /></svg>In the lab</span
             >
           </a>
         </section>
@@ -1101,10 +1410,10 @@
         <footer class="ethics">
           <svg class="icon"><use href="#i-shield" /></svg>
           <p>
-            All traffic on this page is <strong>simulated</strong>, aimed at
-            documentation IPs (203.0.113.x). Never touch real systems without
-            <strong>written permission</strong>. TRACE teaches mindset, not
-            mischief.
+            Every person, handle and packet on this page is
+            <strong>fictional and simulated</strong>, using documentation IPs
+            (203.0.113.x). Real staff OSINT requires written permission, data
+            minimization and no contact. TRACE teaches mindset, not mischief.
           </p>
         </footer>
       </div>
@@ -1142,19 +1451,19 @@
           </button>
         </div>
         <div class="step-info">
-          <span id="step-chip">01/08</span><span id="step-title">Briefing</span>
+          <span id="step-chip">01/10</span><span id="step-title">Briefing</span>
         </div>
         <div class="scrub">
           <input
             id="scrubber"
             type="range"
             min="0"
-            max="59"
+            max="80"
             step="0.1"
             value="0"
             aria-label="Timeline scrubber"
           />
-          <span id="time">00:00 / 00:59</span>
+          <span id="time">00:00 / 01:20</span>
         </div>
         <label class="speed"
           >Speed
@@ -1172,7 +1481,7 @@
             id="sw-labels"
             role="switch"
             aria-checked="true"
-            data-tip="Packet and node labels"
+            data-tip="Node and packet labels"
           >
             <span class="knob"></span><span class="sw-txt">Labels</span>
           </button>
@@ -1225,6 +1534,6 @@
         }
       }, 3000);
     </script>
-    <script type="module" src="js/lessons/enumeration-principles.js"></script>
+    <script type="module" src="../js/lessons/staff.js"></script>
   </body>
 </html>
