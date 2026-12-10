@@ -1,5 +1,5 @@
-/* Live Blueprint v10 — Three.js stage + graceful SVG fallback.
-   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns · smtp.
+/* Live Blueprint v11 — Three.js stage + graceful SVG fallback.
+   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns · smtp · mail.
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -487,6 +487,67 @@ const SCENES = {
       },
     ],
   },
+  mail: {
+    cam: [0.2, 7.2, 18.6],
+    tgt: [1.2, 3.3, 0],
+    anchors: {
+      pent: [-8.2, 1.35, 2.4],
+      fw: [-0.9, 1.7, 1.0],
+      mail: [6.2, 1.6, 1.2],
+      ports: [1.8, 4.6, 0.7],
+      caps: [6.2, 4.5, -0.6],
+      store: [9.0, 3.0, -0.8],
+      local: [-5.0, 3.4, 1.0],
+      ntlm: [6.2, 6.7, -1.0],
+    },
+    labels: [
+      { id: "pent", p: [-8.2, 3.0, 2.4], t: "PENTESTER", c: C.cyan },
+      { id: "fw", p: [-0.9, 3.1, 1.0], t: "FIREWALL", c: C.amber },
+      { id: "mail", p: [6.2, 2.9, 1.2], t: "DOVECOT · 143", c: C.violet },
+      {
+        id: "ports",
+        p: [1.8, 5.6, 0.7],
+        t: "110 · 143 · 993 · 995",
+        c: C.cyan,
+        mp: "ports",
+      },
+      {
+        id: "caps",
+        p: [6.2, 5.3, -0.6],
+        t: "CAPABILITY",
+        c: C.mint,
+        mp: "caps",
+      },
+      {
+        id: "store",
+        p: [9.0, 4.4, -0.8],
+        t: "SERVER STORE",
+        c: C.violet,
+        mp: "store",
+      },
+      {
+        id: "local",
+        p: [-5.0, 4.4, 1.0],
+        t: "LOCAL COPY",
+        c: C.cyan,
+        mp: "local",
+      },
+      {
+        id: "ntlm",
+        p: [6.2, 7.5, -1.0],
+        t: "NTLM INFO",
+        c: C.orange,
+        mp: "ntlm",
+      },
+      {
+        id: "wire",
+        p: [-2.4, 2.5, 1.9],
+        t: "143/tcp session",
+        c: C.cyan,
+        channel: "imapsess",
+      },
+    ],
+  },
 };
 
 /* lifted cubic routes */
@@ -543,7 +604,8 @@ function ctrl(from, to, A) {
     to === "orphan" ||
     to === "home" ||
     to === "zone" ||
-    to === "dir"
+    to === "dir" ||
+    to === "store"
   )
     return [
       [p0[0] + 4, p0[1] + 3.6, p0[2] - 0.6],
@@ -574,7 +636,7 @@ function ctrl(from, to, A) {
       [p0[0] + 3, p0[1] + 1.2, p0[2] - 0.3],
       [p3[0] - 2, p3[1] + 0.9, p3[2] + 0.2],
     ];
-  if (to === "smb" || to === "nfs" || to === "mx")
+  if (to === "smb" || to === "nfs" || to === "mx" || to === "mail")
     return [
       [p0[0] + 3.8, p0[1] + 1.4, p0[2] - 0.3],
       [p3[0] - 3, p3[1] + 1.0, p3[2] + 0.2],
@@ -593,6 +655,11 @@ function ctrl(from, to, A) {
     return [
       [p0[0] + 1.4, p0[1] + 0.5, p0[2]],
       [p3[0] - 1.6, p3[1] + 0.8, p3[2] - 0.1],
+    ];
+  if (from === "store" && to === "local")
+    return [
+      [5.4, 6.0, -0.4],
+      [-1.0, 5.6, 0.7],
     ];
   if (from === "nfs" && (to === "share" || to === "backup" || to === "home"))
     return [
@@ -626,9 +693,16 @@ function route(ev, A) {
       [0, 1, 0],
       [0, 0, 0],
     ];
-  const forward = ["pent", "resolver", "auth", "smb", "nfs", "gate"].includes(
-    ev.from,
-  );
+  const forward = [
+    "pent",
+    "resolver",
+    "auth",
+    "smb",
+    "nfs",
+    "gate",
+    "store",
+    "mail",
+  ].includes(ev.from);
   const m = forward
     ? ctrl(ev.from, ev.to, A)
     : ctrl(ev.to, ev.from, A).slice().reverse();
@@ -727,6 +801,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     rcptAt = opts.rcptAt ?? null,
     envAt = opts.envAt ?? null;
   const relayAt = opts.relayAt ?? null;
+  const storeAt = opts.storeAt ?? null,
+    localAt = opts.localAt ?? null,
+    deletedAt = opts.deletedAt ?? null;
+  const ntlmAt = opts.ntlmAt ?? null,
+    certAt = opts.certAt ?? null,
+    capsAt = opts.capsAt ?? null;
 
   const envOf = (wins) => (T) => {
     let e = 0;
@@ -929,6 +1009,35 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(g);
     return { mat, edge: e.material, mesh: g };
   };
+  /* a stack of message plates */
+  const stack = (pos, color, count, w = 1.8, d = 1.2) => {
+    const group = new THREE.Group();
+    group.position.set(pos[0], 0, pos[2]);
+    const plates = [];
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.5,
+        metalness: 0.25,
+        emissive: color,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.06,
+      });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, d), m);
+      plate.position.y = pos[1] + i * 0.27 - (count - 1) * 0.135;
+      plate.rotation.y = (i - (count - 1) / 2) * 0.06;
+      const e = edges(plate, color, 0.16);
+      group.add(plate);
+      plates.push({ mat: m, edge: e.material, mesh: plate });
+    }
+    scene.add(group);
+    const glow = sprite(color, 2.6, 0.5);
+    glow.position.set(pos[0], pos[1], pos[2]);
+    ring(pos[0], 0.05, pos[2], 1.15, color);
+    disc(pos[0], pos[2], color, 2.8, 0.2);
+    return { group, plates, glow, baseY: pos[1] };
+  };
 
   /* environment */
   (() => {
@@ -1013,12 +1122,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ nc -nv 203.0.113.25 25", "#2CE8D5"],
-      ["220 ESMTP Postfix", "#46F2A6"],
-      ["➜ EHLO trace", "#2CE8D5"],
-      ["250 STARTTLS · AUTH PLAIN", "#FFC24D"],
-      ["➜ RCPT TO: d.reyes@…", "#2CE8D5"],
-      ["250 Ok / 550 User unknown", "#FF8A3D"],
+      ["➜ nmap -p110,143,993,995", "#2CE8D5"],
+      ["4 ports open · Dovecot", "#46F2A6"],
+      ["➜ imap-capabilities", "#2CE8D5"],
+      ["LOGINDISABLED · STARTTLS", "#FFC24D"],
+      ["➜ pop3-ntlm-info", "#2CE8D5"],
+      ["MX01 · ACME · acme.local", "#FF8A3D"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -1310,6 +1419,13 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     dirGroup = null,
     relayNode = null,
     tlsNode = null;
+  let mailPlain = null,
+    mailTls = null,
+    mailPorts = null,
+    capsNode = null,
+    storeNode = null,
+    localNode = null,
+    ntlmNode = null;
 
   function serverTower(pos, color) {
     const g = new THREE.Group();
@@ -2375,34 +2491,36 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ring(A.gate[0], 0.05, A.gate[2], 0.98, C.amber);
     disc(A.gate[0], A.gate[2], C.amber, 2.5, 0.2);
     gateNode = { mat: gmat, edge: gEdge.material, glow: gGlow, mesh: gMesh };
-    const zp = A.zone;
-    zoneGroup = new THREE.Group();
-    zoneGroup.position.set(zp[0], 0, zp[2]);
-    for (let i = 0; i < 6; i++) {
-      const zm = new THREE.MeshStandardMaterial({
-        color: C.panel,
-        roughness: 0.5,
-        metalness: 0.25,
-        emissive: C.mint,
-        emissiveIntensity: 0.05,
-        transparent: true,
-        opacity: 0.06,
-      });
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 1.2), zm);
-      plate.position.y = zp[1] + i * 0.26 - 0.65;
-      plate.rotation.y = (i - 2.5) * 0.06;
-      const e = edges(plate, C.mint, 0.16);
-      zoneGroup.add(plate);
-      zonePlates.push({ mat: zm, edge: e.material, mesh: plate });
+    zoneNodeBuild();
+    function zoneNodeBuild() {
+      const zp = A.zone;
+      zoneGroup = new THREE.Group();
+      zoneGroup.position.set(zp[0], 0, zp[2]);
+      for (let i = 0; i < 6; i++) {
+        const zm = new THREE.MeshStandardMaterial({
+          color: C.panel,
+          roughness: 0.5,
+          metalness: 0.25,
+          emissive: C.mint,
+          emissiveIntensity: 0.05,
+          transparent: true,
+          opacity: 0.06,
+        });
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 1.2), zm);
+        plate.position.y = zp[1] + i * 0.26 - 0.65;
+        plate.rotation.y = (i - 2.5) * 0.06;
+        const e = edges(plate, C.mint, 0.16);
+        zoneGroup.add(plate);
+        zonePlates.push({ mat: zm, edge: e.material, mesh: plate });
+      }
+      scene.add(zoneGroup);
+      zoneGlow = sprite(C.mint, 2.8, 0.5);
+      zoneGlow.position.set(zp[0], zp[1], zp[2]);
+      ring(zp[0], 0.05, zp[2], 1.2, C.mint);
+      disc(zp[0], zp[2], C.mint, 2.9, 0.2);
+      nodes.zone = { glow: zoneGlow, group: zoneGroup, baseY: zp[1] };
     }
-    scene.add(zoneGroup);
-    zoneGlow = sprite(C.mint, 2.8, 0.5);
-    zoneGlow.position.set(zp[0], zp[1], zp[2]);
-    ring(zp[0], 0.05, zp[2], 1.2, C.mint);
-    disc(zp[0], zp[2], C.mint, 2.9, 0.2);
-    nodes.zone = { glow: zoneGlow, group: zoneGroup, baseY: zp[1] };
-  } else {
-    /* ---------- smtp: one conversation, wrapped by STARTTLS ---------- */
+  } else if (sceneName === "smtp") {
     nodes.mx = serverTower(A.mx, C.mint);
     plainWire = channel(
       [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
@@ -2416,8 +2534,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.0,
       C.mint,
     );
-
-    /* port triad: 25 / 587 / 465 */
     const pGroup = new THREE.Group();
     pGroup.position.set(...A.ports);
     const pmat = new THREE.MeshStandardMaterial({
@@ -2461,8 +2577,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       lamps,
       baseY: A.ports[1],
     };
-
-    /* envelope: MAIL FROM / RCPT TO */
     envNode = textPlate(2.5, 0.66, A.env, C.orange, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2476,8 +2590,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("envelope ≠ From: header", 18, h * 0.78);
     });
-
-    /* recipient directory */
     const dp = A.dir;
     dirGroup = new THREE.Group();
     dirGroup.position.set(dp[0], 0, dp[2]);
@@ -2504,8 +2616,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ring(dp[0], 0.05, dp[2], 1.15, C.violet);
     disc(dp[0], dp[2], C.violet, 2.8, 0.2);
     nodes.dir = { glow: dirGlow, group: dirGroup, baseY: dp[1] };
-
-    /* relay gate */
     const rmat2 = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -2533,8 +2643,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       glow: rGlow2,
       mesh: rMesh,
     };
-
-    /* STARTTLS shield */
     tlsNode = textPlate(2.4, 0.6, A.tls, C.mint, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2547,6 +2655,151 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.font = "19px monospace";
       g.fillStyle = "#8FA9C4";
       g.fillText("offered — not required", 18, h * 0.8);
+    });
+  } else {
+    /* ---------- mail: IMAP keeps it, POP3 takes it ---------- */
+    nodes.mail = serverTower(A.mail, C.violet);
+    mailPlain = channel(
+      [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
+      A.mail,
+      1.0,
+      C.cyan,
+    );
+    mailTls = channel(
+      [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
+      A.mail,
+      1.0,
+      C.mint,
+    );
+
+    /* four-port panel */
+    const pGroup = new THREE.Group();
+    pGroup.position.set(...A.ports);
+    const pmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.cyan,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const pBox = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.9, 0.5), pmat);
+    const pEdge = edges(pBox, C.cyan, 0.2);
+    pGroup.add(pBox);
+    const lamps = [];
+    [
+      [-0.84, C.amber],
+      [-0.28, C.violet],
+      [0.28, C.mint],
+      [0.84, C.cyan],
+    ].forEach(([x, col]) => {
+      const lm = new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 0.1,
+      });
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), lm);
+      dot.position.set(x, -0.2, 0.28);
+      pGroup.add(dot);
+      lamps.push(lm);
+    });
+    scene.add(pGroup);
+    const pGlow = sprite(C.cyan, 2.8, 0.5);
+    pGlow.position.set(...A.ports);
+    ring(A.ports[0], 0.05, A.ports[2], 1.3, C.cyan);
+    disc(A.ports[0], A.ports[2], C.cyan, 3.0, 0.2);
+    mailPorts = {
+      mat: pmat,
+      edge: pEdge.material,
+      glow: pGlow,
+      mesh: pGroup,
+      lamps,
+      baseY: A.ports[1],
+    };
+
+    /* capability plate: locked before TLS, open after */
+    const cp = A.caps;
+    const cmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.3,
+      emissive: C.mint,
+      emissiveIntensity: 0.05,
+      transparent: true,
+      opacity: 0.07,
+    });
+    const cPlate = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.66, 0.12), cmat);
+    cPlate.position.set(...cp);
+    const cEdge = edges(cPlate, C.mint, 0.18);
+    const capFace = (txt, sub, col) => {
+      const f = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.64, 0.56),
+        new THREE.MeshBasicMaterial({
+          map: plateTex(2.8, 0.66, (g, w, h) => {
+            g.fillStyle = "#061420";
+            g.fillRect(0, 0, w, h);
+            g.strokeStyle = col;
+            g.lineWidth = 3;
+            g.strokeRect(4, 4, w - 8, h - 8);
+            g.font = "600 30px monospace";
+            g.fillStyle = col;
+            g.fillText(txt, 18, h * 0.44);
+            g.font = "18px monospace";
+            g.fillStyle = "#8FA9C4";
+            g.fillText(sub, 18, h * 0.8);
+          }),
+          transparent: true,
+          opacity: 0.08,
+        }),
+      );
+      f.position.z = 0.07;
+      cPlate.add(f);
+      return f.material;
+    };
+    const faceLocked = capFace(
+      "LOGINDISABLED",
+      "TLS first — a working control",
+      "#46F2A6",
+    );
+    const faceOpen = capFace(
+      "AUTH=PLAIN allowed",
+      "only after STARTTLS",
+      "#FFC24D",
+    );
+    faceOpen.opacity = 0;
+    scene.add(cPlate);
+    const cGlow = sprite(C.mint, 2.8, 0.5);
+    cGlow.position.set(...cp);
+    ring(cp[0], 0.05, cp[2], 1.4, C.mint);
+    disc(cp[0], cp[2], C.mint, 3.1, 0.18);
+    capsNode = {
+      mat: cmat,
+      edge: cEdge.material,
+      faceLocked,
+      faceOpen,
+      glow: cGlow,
+      mesh: cPlate,
+    };
+
+    /* server store and the client copy POP3 leaves behind */
+    storeNode = stack(A.store, C.violet, 5);
+    nodes.store = storeNode;
+    localNode = stack(A.local, C.cyan, 2, 1.5, 1.0);
+    nodes.local = localNode;
+
+    ntlmNode = textPlate(2.6, 0.66, A.ntlm, C.orange, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#FF8A3D";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 28px monospace";
+      g.fillStyle = "#FF8A3D";
+      g.fillText("ACME · MX01", 18, h * 0.42);
+      g.font = "18px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("mx01.acme.local · 10.0.17763", 18, h * 0.8);
     });
   }
 
@@ -2626,7 +2879,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       n.exp ||
       n.nfs ||
       n.dq ||
-      n.sp
+      n.sp ||
+      n.mp
         ? " leaf"
         : "");
     el.textContent = n.t;
@@ -2719,6 +2973,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (n.channel === "tcp") return transferEnv(T) > 0.15 ? 0.95 : 0;
     if (n.channel === "smtp")
       return sessionAt !== null && T >= sessionAt ? 0.85 : 0;
+    if (n.channel === "imapsess")
+      return portsAt !== null && T >= portsAt ? 0.85 : 0;
     if (n.reveal === "banner") return revealed(bannerAt, T, "banner");
     if (n.reveal === "files") return revealed(filesAt, T, "files");
     if (n.share) return revealed(shareAt[n.id], T, n.id);
@@ -2737,6 +2993,11 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (n.sp === "dir") return revealed(rcptAt, T, "dir", 0.6);
     if (n.sp === "gate") return revealed(relayAt, T, "gate", 0.6);
     if (n.sp === "tls") return revealed(tlsAt, T, "tls", 0.6);
+    if (n.mp === "ports") return revealed(portsAt, T, "ports", 0.6);
+    if (n.mp === "caps") return revealed(capsAt, T, "caps", 0.6);
+    if (n.mp === "store") return revealed(storeAt, T, "store", 0.6);
+    if (n.mp === "local") return revealed(localAt, T, "local", 0.6);
+    if (n.mp === "ntlm") return revealed(ntlmAt, T, "ntlm", 0.6);
     if (n.leaf) return revealed(leafAt[n.id], T, n.id);
     if (n.asset) return revealed(assetAt[n.id], T, n.id);
     if (n.person)
@@ -2854,6 +3115,21 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       glowK;
     if (drift) node.mesh.rotation.z += 0.004;
     return p;
+  };
+  const paintStack = (node, at, id, T, drift, time, dimLast = 0) => {
+    const base = clamp01((T - (at ?? 1e9)) / 0.8),
+      f = focusId === id ? 0.3 : 0;
+    node.plates.forEach((pl, i) => {
+      const p = clamp01((T - ((at ?? 1e9) + i * 0.14)) / 0.55);
+      const fade = i === node.plates.length - 1 ? 1 - dimLast * 0.82 : 1;
+      pl.mat.opacity = (0.06 + 0.82 * p) * fade * (xray ? 0.3 : 1);
+      pl.mat.emissiveIntensity = (0.04 + 0.45 * p + f) * fade * glowK;
+      pl.edge.opacity = (0.16 + 0.6 * p + f * 0.4) * fade;
+    });
+    node.glow.visible = base > 0.02;
+    node.glow.material.opacity = (0.4 * base + f * 0.3) * glowK;
+    if (drift) node.group.rotation.y = Math.sin(time * 0.5 + node.baseY) * 0.11;
+    return base;
   };
 
   function updateTower(T) {
@@ -3130,7 +3406,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateSmtp(T, time, drift) {
-    /* one wire; STARTTLS re-colours it in place */
     const sp = sessionAt === null ? 1 : clamp01((T - sessionAt) / 0.8);
     const tp = tlsAt === null ? 0 : clamp01((T - tlsAt) / 0.9);
     growLine(plainWire, sp, 0.05, 0.5 * (1 - tp));
@@ -3139,8 +3414,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       plainWire.line.material.dashSize = 0.3 + Math.sin(time * 1.3) * 0.03;
       tlsWire.line.material.dashSize = 0.16 + Math.sin(time * 2.6) * 0.02;
     }
-
-    /* port triad */
     const pp = clamp01((T - (portsAt ?? 1e9)) / 0.7),
       pf = focusId === "ports" ? 0.35 : 0;
     portsNode.mat.opacity = (0.08 + 0.82 * pp) * (xray ? 0.3 : 1);
@@ -3156,15 +3429,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (drift)
       portsNode.mesh.position.y =
         portsNode.baseY + Math.sin(time * 0.85) * 0.07;
-
     paintPlate(envNode, envAt, "env", T);
     const tlsP = paintPlate(tlsNode, tlsAt, "tls", T);
     if (tlsP > 0.9 && drift)
       tlsNode.glow.material.opacity +=
         (Math.sin(time * 1.8) * 0.5 + 0.5) * 0.14 * glowK;
     paintGate(relayNode, relayAt, "gate", T, drift, time);
-
-    /* recipient directory reveals as RCPT answers land */
     const dp = clamp01((T - (rcptAt ?? 1e9)) / 0.8),
       df = focusId === "dir" ? 0.3 : 0;
     dirPlates.forEach((d, i) => {
@@ -3176,6 +3446,49 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     dirGlow.visible = dp > 0.02;
     dirGlow.material.opacity = (0.4 * dp + df * 0.3) * glowK;
     if (drift) dirGroup.rotation.y = Math.sin(time * 0.5) * 0.12;
+  }
+
+  function updateMail(T, time, drift) {
+    /* one session wire; STARTTLS re-colours it */
+    const sp = portsAt === null ? 1 : clamp01((T - portsAt) / 0.8);
+    const tp = tlsAt === null ? 0 : clamp01((T - tlsAt) / 0.9);
+    growLine(mailPlain, sp, 0.05, 0.5 * (1 - tp));
+    growLine(mailTls, sp * tp, 0.0, 0.58);
+    if (drift) {
+      mailPlain.line.material.dashSize = 0.3 + Math.sin(time * 1.3) * 0.03;
+      mailTls.line.material.dashSize = 0.16 + Math.sin(time * 2.6) * 0.02;
+    }
+
+    /* four-port panel */
+    const pp = clamp01((T - (portsAt ?? 1e9)) / 0.7),
+      pf = focusId === "ports" ? 0.35 : 0;
+    mailPorts.mat.opacity = (0.08 + 0.82 * pp) * (xray ? 0.3 : 1);
+    mailPorts.mat.emissiveIntensity = (0.06 + 0.45 * pp + pf) * glowK;
+    mailPorts.edge.opacity = 0.2 + 0.6 * pp + pf * 0.4;
+    mailPorts.glow.visible = pp > 0.02;
+    mailPorts.glow.material.opacity = (0.4 * pp + pf * 0.3) * glowK;
+    mailPorts.lamps.forEach((m, i) => {
+      const on = clamp01((T - ((portsAt ?? 1e9) + i * 0.28)) / 0.4);
+      m.emissiveIntensity = (0.08 + 1.15 * on) * glowK;
+    });
+    if (drift)
+      mailPorts.mesh.position.y =
+        mailPorts.baseY + Math.sin(time * 0.85) * 0.07;
+
+    /* capability plate flips from locked to open after TLS */
+    const cp = paintPlate(capsNode, capsAt, "caps", T);
+    capsNode.faceLocked.opacity = (0.08 + 0.92 * cp) * (1 - tp);
+    capsNode.faceOpen.opacity = 0.95 * cp * tp;
+
+    /* server store keeps its mail; POP3 diagram dims the top plate */
+    const dim = deletedAt === null ? 0 : clamp01((T - deletedAt) / 0.9);
+    paintStack(storeNode, storeAt, "store", T, drift, time, dim);
+    paintStack(localNode, localAt, "local", T, drift, time, 0);
+
+    const np = paintPlate(ntlmNode, ntlmAt, "ntlm", T);
+    if (np > 0.9 && drift)
+      ntlmNode.glow.material.opacity +=
+        (Math.sin(time * 2.2) * 0.5 + 0.5) * 0.18 * glowK;
   }
 
   const pktLabels = [];
@@ -3203,7 +3516,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sceneName === "nfs") updateNfs(T, time, drift);
     if (sceneName === "dns") updateDns(T, time, drift);
     if (sceneName === "smtp") updateSmtp(T, time, drift);
-    ["web", "ns", "site", "ftp", "smb", "nfs", "mx"].forEach((k) => {
+    if (sceneName === "mail") updateMail(T, time, drift);
+    ["web", "ns", "site", "ftp", "smb", "nfs", "mx", "mail"].forEach((k) => {
       if (nodes[k]?.leds)
         nodes[k].leds.forEach((l) => {
           l.material.emissiveIntensity =
@@ -3431,6 +3745,11 @@ function build2D(mount, labelsEl, events, opts) {
     rcptAt = opts.rcptAt ?? 1e9;
   const envAt = opts.envAt ?? 1e9,
     relayAt = opts.relayAt ?? 1e9;
+  const storeAt = opts.storeAt ?? 1e9,
+    localAt = opts.localAt ?? 1e9,
+    deletedAt = opts.deletedAt ?? 1e9;
+  const ntlmAt = opts.ntlmAt ?? 1e9,
+    capsAt = opts.capsAt ?? 1e9;
   const envOf = (wins) => (T) => {
     let e = 0;
     for (const [a, b] of wins)
@@ -3537,7 +3856,33 @@ function build2D(mount, labelsEl, events, opts) {
     tcpPath = null,
     plainPath = null,
     tlsPath = null;
-  if (sceneName === "smtp") {
+  if (sceneName === "mail") {
+    box("pent", 100, 430, 120, 74, "PENTESTER", C.cyan);
+    pentKeys(100, 430);
+    box("local", 250, 250, 150, 80, "LOCAL COPY", C.cyan);
+    box("fw", 380, 430, 30, 120, "FIREWALL", C.amber);
+    box("ports", 480, 150, 250, 58, "110 · 143 · 993 · 995", C.cyan);
+    box("mail", 700, 430, 150, 110, "DOVECOT · 143", C.violet);
+    box("caps", 700, 265, 260, 58, "LOGINDISABLED", C.mint);
+    box("store", 910, 265, 150, 110, "SERVER STORE", C.violet);
+    box("ntlm", 760, 80, 280, 54, "ACME · MX01 · acme.local", C.orange);
+    plainPath = el("path", {
+      d: "M 160 415 Q 430 360 625 420",
+      fill: "none",
+      stroke: hex(C.cyan),
+      "stroke-opacity": 0,
+      "stroke-width": 2,
+      "stroke-dasharray": "10 6",
+    });
+    tlsPath = el("path", {
+      d: "M 160 415 Q 430 360 625 420",
+      fill: "none",
+      stroke: hex(C.mint),
+      "stroke-opacity": 0,
+      "stroke-width": 2.6,
+      "stroke-dasharray": "5 4",
+    });
+  } else if (sceneName === "smtp") {
     box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
     pentKeys(110, 420);
     box("fw", 300, 420, 32, 130, "FIREWALL", C.amber);
@@ -3983,6 +4328,28 @@ function build2D(mount, labelsEl, events, opts) {
       fade("dir", clamp01((T - rcptAt) / 0.8));
       fade("gate", clamp01((T - relayAt) / 0.7));
       fade("tls", clamp01((T - tlsAt) / 0.7));
+    }
+    if (sceneName === "mail") {
+      const sp = clamp01((T - portsAt) / 0.8),
+        tp = clamp01((T - tlsAt) / 0.9);
+      plainPath.setAttribute(
+        "stroke-opacity",
+        (0.05 + 0.5 * sp * (1 - tp)) * glowK,
+      );
+      tlsPath.setAttribute("stroke-opacity", 0.6 * sp * tp * glowK);
+      fade("ports", clamp01((T - portsAt) / 0.7));
+      fade("caps", clamp01((T - capsAt) / 0.7));
+      fade("store", clamp01((T - storeAt) / 0.8));
+      fade("local", clamp01((T - localAt) / 0.8));
+      fade("ntlm", clamp01((T - ntlmAt) / 0.7));
+      const dim = clamp01((T - deletedAt) / 0.9);
+      nodes.store.r.setAttribute(
+        "fill-opacity",
+        (0.08 + 0.7 * clamp01((T - storeAt) / 0.8)) * (1 - dim * 0.4),
+      );
+      if (labelsOn)
+        nodes.caps.t.textContent =
+          tp > 0.5 ? "AUTH=PLAIN after TLS" : "LOGINDISABLED";
     }
     for (const v of visuals) {
       const ev = v.ev;
