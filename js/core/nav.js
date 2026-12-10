@@ -33,7 +33,7 @@ const NAV = [
       { label: "FTP", href: "pages/ftp.html" },
       { label: "SMB", href: "pages/smb.html" },
       { label: "NFS", href: "pages/nfs.html" },
-      { label: "DNS" },
+      { label: "DNS", href: "pages/dns.html" },
       { label: "SMTP" },
       { label: "IMAP / POP3" },
       { label: "SNMP" },
