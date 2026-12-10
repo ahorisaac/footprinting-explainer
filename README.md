@@ -1,6 +1,6 @@
 # TRACE — Footprinting Explainer
 
-Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Domain Information** · **04 Cloud Resources** · **05 Staff** · **06 FTP** · **07 SMB** · **08 NFS** · **09 DNS** · **10 SMTP**.
+Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Domain Information** · **04 Cloud Resources** · **05 Staff** · **06 FTP** · **07 SMB** · **08 NFS** · **09 DNS** · **10 SMTP** · **11 IMAP / POP3**.
 
 ## Run
 
@@ -8,7 +8,7 @@ Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Do
 
 ## Language rule
 
-Every abbreviation **expands first, then explains**: `SMTP — Simple Mail Transfer Protocol. …`.
+Every abbreviation **expands first, then explains**: `IMAP — Internet Message Access Protocol. …`.
 Page titles and jargon section headings are hoverable (`.term[data-term]`), and each lesson prints
 the expansion in plain text under the H1 so meaning never depends on hover alone.
 
@@ -21,17 +21,17 @@ the expansion in plain text under the H1 so meaning never depends on hover alone
 
 ## Scenes
 
-`edge` · `tower` · `domain` · `cloud` · `staff` · `ftp` · `smb` · `nfs` · `dns` · `smtp`
-(one persistent conversation wire that STARTTLS re-colours, a 25/587/465 port triad, an envelope plate,
-a recipient directory and a relay gate).
+`edge` · `tower` · `domain` · `cloud` · `staff` · `ftp` · `smb` · `nfs` · `dns` · `smtp` · `mail`
+(four-port panel, a capability plate that flips from LOGINDISABLED to AUTH after STARTTLS,
+a server message store, and a client copy that shows what POP3 removes).
 
 ## Add a lesson
 
-1. Copy `pages/smtp.html` → `pages/<slug>.html`.
+1. Copy `pages/imap-pop3.html` → `pages/<slug>.html`.
 2. Add `css/<slug>.css` + `js/lessons/<slug>.js`.
 3. Give the item an `href` in `js/core/nav.js`. Sidebar, progress and pager update themselves.
 
 ## Ethics
 
-Simulated traffic only · documentation IPs 203.0.113.x / 198.51.100.x.
-Lesson 10 stops at `RCPT TO`. It sends no message body, relays nothing and mails no one.
+Simulated traffic only · documentation IPs 203.0.113.x.
+Lesson 11 reads capabilities and certificates. It logs in as no one, opens no mailbox and retrieves no message.
