@@ -1,5 +1,5 @@
-/* Live Blueprint v8 — Three.js stage + graceful SVG fallback.
-   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs.
+/* Live Blueprint v9 — Three.js stage + graceful SVG fallback.
+   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns.
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -392,6 +392,52 @@ const SCENES = {
       }),
     ],
   },
+  dns: {
+    cam: [0.4, 7.0, 18.2],
+    tgt: [1.6, 3.2, 0],
+    anchors: {
+      pent: [-8.0, 1.35, 2.4],
+      fw: [-0.6, 1.7, 1.0],
+      ns: [6.2, 1.6, 1.2],
+      ver: [6.2, 4.5, -0.6],
+      gate: [2.4, 2.6, 1.6],
+      zone: [9.0, 3.0, -0.8],
+    },
+    labels: [
+      { id: "pent", p: [-8.0, 3.0, 2.4], t: "PENTESTER", c: C.cyan },
+      { id: "fw", p: [-0.6, 3.1, 1.0], t: "FIREWALL", c: C.amber },
+      { id: "ns", p: [6.2, 2.9, 1.2], t: "DNS · 53", c: C.cyan },
+      { id: "ver", p: [6.2, 5.3, -0.6], t: "VERSION", c: C.ice, dq: "ver" },
+      {
+        id: "gate",
+        p: [2.4, 3.5, 1.6],
+        t: "RECURSION",
+        c: C.amber,
+        dq: "gate",
+      },
+      {
+        id: "zone",
+        p: [9.0, 4.4, -0.8],
+        t: "ZONE FILE",
+        c: C.mint,
+        dq: "zone",
+      },
+      {
+        id: "udpch",
+        p: [-1.6, 2.4, 1.9],
+        t: "53/udp query",
+        c: C.cyan,
+        channel: "udp",
+      },
+      {
+        id: "tcpch",
+        p: [-1.6, 4.6, 1.9],
+        t: "53/tcp transfer",
+        c: C.violet,
+        channel: "tcp",
+      },
+    ],
+  },
 };
 
 /* lifted cubic routes */
@@ -425,8 +471,8 @@ function ctrl(from, to, A) {
     ];
   if (to === "ns")
     return [
-      [p0[0] + 4, p0[1] + 1.7, p0[2] - 0.4],
-      [p3[0] - 3, p3[1] + 1.3, p3[2] + 0.2],
+      [p0[0] + 3.8, p0[1] + 1.4, p0[2] - 0.3],
+      [p3[0] - 3, p3[1] + 1.0, p3[2] + 0.2],
     ];
   if (to === "dns")
     return [
@@ -443,7 +489,7 @@ function ctrl(from, to, A) {
       [p0[0] + 3.6, p0[1] + 3.0, p0[2] - 0.5],
       [p3[0] - 2.6, p3[1] + 1.2, p3[2] + 0.3],
     ];
-  if (to === "app" || to === "orphan" || to === "home")
+  if (to === "app" || to === "orphan" || to === "home" || to === "zone")
     return [
       [p0[0] + 4, p0[1] + 3.6, p0[2] - 0.6],
       [p3[0] - 2.8, p3[1] + 1.3, p3[2] + 0.3],
@@ -468,7 +514,7 @@ function ctrl(from, to, A) {
       [p0[0] + 3.4, p0[1] + 3.1, p0[2] - 0.4],
       [p3[0] - 3.2, p3[1] + 1.1, p3[2] + 0.2],
     ];
-  if (to === "auth" || to === "uid")
+  if (to === "auth" || to === "uid" || to === "gate")
     return [
       [p0[0] + 3, p0[1] + 1.2, p0[2] - 0.3],
       [p3[0] - 2, p3[1] + 0.9, p3[2] + 0.2],
@@ -607,21 +653,29 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     mountAt = opts.mountAt ?? null;
   const uidAt = opts.uidAt ?? null,
     squashAt = opts.squashAt ?? null;
+  const queryWindows = opts.queryWindows || [],
+    transferWindows = opts.transferWindows || [];
+  const verAt = opts.verAt ?? null,
+    gateAt = opts.gateAt ?? null,
+    zoneAt = opts.zoneAt ?? null;
 
-  const dataEnv = (T) => {
+  const envOf = (wins) => (T) => {
     let e = 0;
-    for (const [a, b] of dataWindows) {
-      if (T >= a - 0.35 && T <= b + 0.5)
+    for (const [a, b] of wins) {
+      if (T >= a - 0.3 && T <= b + 0.45)
         e = Math.max(
           e,
           Math.min(
-            clamp01((T - (a - 0.35)) / 0.35),
-            clamp01((b + 0.5 - T) / 0.5),
+            clamp01((T - (a - 0.3)) / 0.3),
+            clamp01((b + 0.45 - T) / 0.45),
           ),
         );
     }
     return e;
   };
+  const dataEnv = envOf(dataWindows),
+    queryEnv = envOf(queryWindows),
+    transferEnv = envOf(transferWindows);
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -890,12 +944,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ rpcinfo -p 203.0.113.40", "#2CE8D5"],
-      ["nfs 2049 · mountd 41205", "#46F2A6"],
-      ["➜ showmount -e …", "#2CE8D5"],
-      ["/srv/share  (everyone)", "#FFC24D"],
-      ["➜ mount -t nfs -o ro …", "#2CE8D5"],
-      ["➜ ls -ln /mnt/acme", "#FF8A3D"],
+      ["➜ dig version.bind CHAOS", "#2CE8D5"],
+      ['"9.16.1-Ubuntu"', "#FFC24D"],
+      ["➜ dig AXFR acme-corp…", "#2CE8D5"],
+      [";; 14 records transferred", "#46F2A6"],
+      ["dc01.corp  10.20.0.10", "#FF8A3D"],
+      ["➜ ldns-walk @…", "#2CE8D5"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -1171,6 +1225,13 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     mountLine = null,
     uidNode = null,
     squashNode = null;
+  let udpLine = null,
+    tcpLine = null,
+    verNode = null,
+    gateNode = null,
+    zonePlates = [],
+    zoneGlow = null,
+    zoneGroup = null;
 
   function serverTower(pos, color) {
     const g = new THREE.Group();
@@ -2048,11 +2109,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       shareNodes.push(node);
       nodes[S.id] = node;
     });
-  } else {
-    /* ---------- nfs: portmap, exports, UID gate, squash ---------- */
+  } else if (sceneName === "nfs") {
     nodes.nfs = serverTower(A.nfs, C.blue);
-
-    /* rpcbind switchboard: a small box with port lamps */
     const rGroup = new THREE.Group();
     rGroup.position.set(...A.rpc);
     const rmat = new THREE.MeshStandardMaterial({
@@ -2092,8 +2150,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       ports,
       baseY: A.rpc[1],
     };
-
-    /* UID gate: the number the client claims */
     uidNode = textPlate(2.2, 0.6, A.uid, C.violet, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2107,8 +2163,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("AUTH_SYS · server believes it", 20, h * 0.78);
     });
-
-    /* root-squash plate with two faces that cross-fade */
     const sq = A.squash;
     const smat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -2167,8 +2221,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       glow: sGlow,
       mesh: sPlate,
     };
-
-    /* exports + links + the read-only mount wire */
     EXPORTS.forEach((E) => {
       const p = A[E.id];
       const f = folder(p, E.color);
@@ -2196,6 +2248,87 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.4,
       C.mint,
     );
+  } else {
+    /* ---------- dns: UDP query wire, TCP transfer wire, zone stack ---------- */
+    nodes.ns = serverTower(A.ns, C.cyan);
+    udpLine = channel(
+      [A.pent[0] + 0.8, 1.5, A.pent[2] - 0.3],
+      A.ns,
+      0.8,
+      C.cyan,
+    );
+    tcpLine = channel(
+      [A.pent[0] + 0.8, 2.0, A.pent[2] - 0.5],
+      A.ns,
+      2.1,
+      C.violet,
+    );
+
+    verNode = textPlate(2.3, 0.58, A.ver, C.ice, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#E9F4FF";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 32px monospace";
+      g.fillStyle = "#E9F4FF";
+      g.fillText("9.16.1-Ubuntu", 20, h * 0.44);
+      g.font = "19px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("version.bind · CHAOS TXT", 20, h * 0.8);
+    });
+
+    /* recursion gate: open = amber warning */
+    const gmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.amber,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const gMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.58, 0.13, 10, 32),
+      gmat,
+    );
+    gMesh.position.set(...A.gate);
+    gMesh.rotation.y = 0.5;
+    const gEdge = edges(gMesh, C.amber, 0.2);
+    scene.add(gMesh);
+    const gGlow = sprite(C.amber, 2.1, 0.5);
+    gGlow.position.set(...A.gate);
+    ring(A.gate[0], 0.05, A.gate[2], 0.98, C.amber);
+    disc(A.gate[0], A.gate[2], C.amber, 2.5, 0.2);
+    gateNode = { mat: gmat, edge: gEdge.material, glow: gGlow, mesh: gMesh };
+
+    /* zone file: a stack of record plates that dumps at once */
+    const zp = A.zone;
+    zoneGroup = new THREE.Group();
+    zoneGroup.position.set(zp[0], 0, zp[2]);
+    for (let i = 0; i < 6; i++) {
+      const zm = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.5,
+        metalness: 0.25,
+        emissive: C.mint,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.06,
+      });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 1.2), zm);
+      plate.position.y = zp[1] + i * 0.26 - 0.65;
+      plate.rotation.y = (i - 2.5) * 0.06;
+      const e = edges(plate, C.mint, 0.16);
+      zoneGroup.add(plate);
+      zonePlates.push({ mat: zm, edge: e.material, mesh: plate });
+    }
+    scene.add(zoneGroup);
+    zoneGlow = sprite(C.mint, 2.8, 0.5);
+    zoneGlow.position.set(zp[0], zp[1], zp[2]);
+    ring(zp[0], 0.05, zp[2], 1.2, C.mint);
+    disc(zp[0], zp[2], C.mint, 2.9, 0.2);
+    nodes.zone = { glow: zoneGlow, group: zoneGroup, baseY: zp[1] };
   }
 
   /* event visuals */
@@ -2272,7 +2405,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       n.share ||
       n.smb ||
       n.exp ||
-      n.nfs
+      n.nfs ||
+      n.dq
         ? " leaf"
         : "");
     el.textContent = n.t;
@@ -2361,6 +2495,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (n.channel === "ctrl")
       return controlAt !== null && T >= controlAt ? 0.8 : 0;
     if (n.channel === "data") return dataEnv(T) > 0.15 ? 0.95 : 0;
+    if (n.channel === "udp") return queryEnv(T) > 0.15 ? 0.95 : 0;
+    if (n.channel === "tcp") return transferEnv(T) > 0.15 ? 0.95 : 0;
     if (n.reveal === "banner") return revealed(bannerAt, T, "banner");
     if (n.reveal === "files") return revealed(filesAt, T, "files");
     if (n.share) return revealed(shareAt[n.id], T, n.id);
@@ -2371,12 +2507,17 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (n.nfs === "rpc") return revealed(rpcAt, T, "rpc", 0.6);
     if (n.nfs === "uid") return revealed(uidAt, T, "uid", 0.6);
     if (n.nfs === "squash") return revealed(squashAt, T, "squash", 0.6);
+    if (n.dq === "ver") return revealed(verAt, T, "ver", 0.6);
+    if (n.dq === "gate") return revealed(gateAt, T, "gate", 0.6);
+    if (n.dq === "zone") return revealed(zoneAt, T, "zone", 0.6);
     if (n.leaf) return revealed(leafAt[n.id], T, n.id);
     if (n.asset) return revealed(assetAt[n.id], T, n.id);
-    if (n.person) {
-      const at = n.person === "pattern" ? patternAt : personAt[n.id];
-      return revealed(at, T, n.id);
-    }
+    if (n.person)
+      return revealed(
+        n.person === "pattern" ? patternAt : personAt[n.id],
+        T,
+        n.id,
+      );
     if (n.layer !== undefined) {
       const p = clamp01((T - (revealAt[n.layer] ?? 1e9)) / 0.7);
       return focusId === n.id ? 1 : 0.34 + 0.46 * p;
@@ -2674,7 +2815,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateNfs(T, time, drift) {
-    /* portmap switchboard */
     const rp = clamp01((T - (rpcAt ?? 1e9)) / 0.7),
       rf = focusId === "rpc" ? 0.35 : 0;
     rpcNode.mat.opacity = (0.08 + 0.85 * rp) * (xray ? 0.3 : 1);
@@ -2688,8 +2828,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     });
     if (drift)
       rpcNode.mesh.position.y = rpcNode.baseY + Math.sin(time * 0.9) * 0.07;
-
-    /* exports */
     exportNodes.forEach((n) => {
       const p = clamp01((T - n.at) / 0.7),
         f = focusId === n.id ? 0.35 : 0;
@@ -2706,8 +2844,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       const n = exportNodes.find((s) => s.id === l.id);
       growLine(l, clamp01((T - n.at) / 0.8), 0.04, 0.38);
     });
-
-    /* read-only mount wire */
     growLine(
       mountLine,
       mountAt === null ? 0 : clamp01((T - mountAt) / 0.9),
@@ -2716,8 +2852,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     if (drift)
       mountLine.line.material.dashSize = 0.26 + Math.sin(time * 1.4) * 0.03;
-
-    /* identity gate + squash flip */
     paintPlate(uidNode, uidAt, "uid", T);
     const sp = paintPlate(squashNode, squashAt, "squash", T);
     squashNode.faceSafe.opacity = (0.08 + 0.9 * sp) * (1 - sp);
@@ -2725,6 +2859,49 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sp > 0.9 && drift)
       squashNode.glow.material.opacity +=
         (Math.sin(time * 2.4) * 0.5 + 0.5) * 0.2 * glowK;
+  }
+
+  function updateDns(T, time, drift) {
+    /* two transports on the same port */
+    const qe = queryEnv(T),
+      te = transferEnv(T);
+    udpLine.line.material.opacity = (0.04 + 0.55 * qe) * glowK;
+    udpLine.line.geometry.setDrawRange(0, qe > 0.02 ? udpLine.N : 2);
+    tcpLine.line.material.opacity = (0.04 + 0.65 * te) * glowK;
+    tcpLine.line.geometry.setDrawRange(0, te > 0.02 ? tcpLine.N : 2);
+    if (drift) {
+      udpLine.line.material.dashSize = 0.22 + Math.sin(time * 3.2) * 0.03;
+      tcpLine.line.material.dashSize = 0.34 + Math.sin(time * 1.2) * 0.04;
+    }
+
+    paintPlate(verNode, verAt, "ver", T);
+
+    /* recursion gate stays amber once known open */
+    const gp = clamp01((T - (gateAt ?? 1e9)) / 0.7),
+      gf = focusId === "gate" ? 0.35 : 0;
+    gateNode.mat.opacity = (0.08 + 0.8 * gp) * (xray ? 0.3 : 1);
+    gateNode.mat.emissiveIntensity = (0.06 + 0.5 * gp + gf) * glowK;
+    gateNode.edge.opacity = 0.2 + 0.6 * gp + gf * 0.4;
+    gateNode.glow.visible = gp > 0.02;
+    gateNode.glow.material.opacity =
+      (0.4 * gp +
+        gf * 0.3 +
+        (gp > 0.9 && drift ? (Math.sin(time * 2.1) * 0.5 + 0.5) * 0.16 : 0)) *
+      glowK;
+    if (drift) gateNode.mesh.rotation.z += 0.004;
+
+    /* zone stack dumps together */
+    const zp = clamp01((T - (zoneAt ?? 1e9)) / 0.8),
+      zf = focusId === "zone" ? 0.3 : 0;
+    zonePlates.forEach((z, i) => {
+      const p = clamp01((T - ((zoneAt ?? 1e9) + i * 0.1)) / 0.5);
+      z.mat.opacity = (0.06 + 0.82 * p) * (xray ? 0.3 : 1);
+      z.mat.emissiveIntensity = (0.04 + 0.45 * p + zf) * glowK;
+      z.edge.opacity = 0.16 + 0.6 * p + zf * 0.4;
+    });
+    zoneGlow.visible = zp > 0.02;
+    zoneGlow.material.opacity = (0.4 * zp + zf * 0.3) * glowK;
+    if (drift) zoneGroup.rotation.y = Math.sin(time * 0.45) * 0.12;
   }
 
   const pktLabels = [];
@@ -2750,6 +2927,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sceneName === "ftp") updateFtp(T, time, drift);
     if (sceneName === "smb") updateSmb(T, time, drift);
     if (sceneName === "nfs") updateNfs(T, time, drift);
+    if (sceneName === "dns") updateDns(T, time, drift);
     ["web", "ns", "site", "ftp", "smb", "nfs"].forEach((k) => {
       if (nodes[k]?.leds)
         nodes[k].leds.forEach((l) => {
@@ -2968,19 +3146,28 @@ function build2D(mount, labelsEl, events, opts) {
     mountAt = opts.mountAt ?? 1e9;
   const uidAt = opts.uidAt ?? 1e9,
     squashAt = opts.squashAt ?? 1e9;
-  const dataEnv = (T) => {
+  const queryWindows = opts.queryWindows || [],
+    transferWindows = opts.transferWindows || [];
+  const verAt = opts.verAt ?? 1e9,
+    gateAt = opts.gateAt ?? 1e9,
+    zoneAt = opts.zoneAt ?? 1e9;
+  const envOf = (wins) => (T) => {
     let e = 0;
-    for (const [a, b] of dataWindows)
-      if (T >= a - 0.35 && T <= b + 0.5)
+    for (const [a, b] of wins)
+      if (T >= a - 0.3 && T <= b + 0.45)
         e = Math.max(
           e,
           Math.min(
-            clamp01((T - (a - 0.35)) / 0.35),
-            clamp01((b + 0.5 - T) / 0.5),
+            clamp01((T - (a - 0.3)) / 0.3),
+            clamp01((b + 0.45 - T) / 0.45),
           ),
         );
     return e;
   };
+  const dataEnv = envOf(dataWindows),
+    queryEnv = envOf(queryWindows),
+    transferEnv = envOf(transferWindows);
+
   labelsEl.style.display = "none";
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
@@ -3066,7 +3253,33 @@ function build2D(mount, labelsEl, events, opts) {
     dataPath = null,
     sessionPath = null,
     mountPath = null;
-  if (sceneName === "nfs") {
+  let udpPath = null,
+    tcpPath = null;
+  if (sceneName === "dns") {
+    box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(110, 420);
+    box("fw", 300, 420, 32, 130, "FIREWALL", C.amber);
+    box("gate", 420, 300, 180, 58, "recursion: open", C.amber);
+    box("ns", 700, 420, 150, 110, "DNS · 53", C.cyan);
+    box("ver", 700, 240, 240, 56, "9.16.1-Ubuntu", C.ice);
+    box("zone", 910, 240, 150, 110, "ZONE FILE", C.mint);
+    udpPath = el("path", {
+      d: "M 175 405 Q 440 350 625 410",
+      fill: "none",
+      stroke: hex(C.cyan),
+      "stroke-opacity": 0,
+      "stroke-width": 2,
+      "stroke-dasharray": "7 5",
+    });
+    tcpPath = el("path", {
+      d: "M 175 390 Q 440 190 625 395",
+      fill: "none",
+      stroke: hex(C.violet),
+      "stroke-opacity": 0,
+      "stroke-width": 2.4,
+      "stroke-dasharray": "12 7",
+    });
+  } else if (sceneName === "nfs") {
     box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
     pentKeys(110, 420);
     box("fw", 300, 420, 32, 130, "FIREWALL", C.amber);
@@ -3362,8 +3575,10 @@ function build2D(mount, labelsEl, events, opts) {
       });
     }
     if (sceneName === "cloud") {
-      const cp = clamp01((T - cloudAt) / 1);
-      regionRect.setAttribute("stroke-opacity", 0.08 + 0.25 * cp);
+      regionRect.setAttribute(
+        "stroke-opacity",
+        0.08 + 0.25 * clamp01((T - cloudAt) / 1),
+      );
       ["assets", "backup", "app", "orphan"].forEach((id) =>
         fade(id, clamp01((T - (assetAt[id] ?? 1e9)) / 0.7)),
       );
@@ -3433,6 +3648,19 @@ function build2D(mount, labelsEl, events, opts) {
           .querySelector(".elink-" + id)
           ?.setAttribute("stroke-opacity", 0.04 + 0.4 * p);
       });
+    }
+    if (sceneName === "dns") {
+      udpPath.setAttribute(
+        "stroke-opacity",
+        (0.04 + 0.55 * queryEnv(T)) * glowK,
+      );
+      tcpPath.setAttribute(
+        "stroke-opacity",
+        (0.04 + 0.65 * transferEnv(T)) * glowK,
+      );
+      fade("ver", clamp01((T - verAt) / 0.7));
+      fade("gate", clamp01((T - gateAt) / 0.7));
+      fade("zone", clamp01((T - zoneAt) / 0.8));
     }
     for (const v of visuals) {
       const ev = v.ev;
