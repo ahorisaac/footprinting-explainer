@@ -32,7 +32,7 @@ const NAV = [
     items: [
       { label: "FTP", href: "pages/ftp.html" },
       { label: "SMB", href: "pages/smb.html" },
-      { label: "NFS" },
+      { label: "NFS", href: "pages/nfs.html" },
       { label: "DNS" },
       { label: "SMTP" },
       { label: "IMAP / POP3" },
@@ -88,8 +88,7 @@ function wirePager() {
   const nextEl = document.getElementById("next-lesson");
   const next = FLAT[idx + 1];
   if (nextEl && next) {
-    /* clone so any earlier "locked" click handler cannot block a live link */
-    const el = nextEl.cloneNode(true);
+    const el = nextEl.cloneNode(true); // drop any earlier "locked" handler
     nextEl.replaceWith(el);
     const old = el.querySelector(".chip");
     if (next.href) {
@@ -245,5 +244,5 @@ export function initNav() {
     audio.play("click");
   });
 
-  setTimeout(wirePager, 0); // after page scripts have attached their own handlers
+  setTimeout(wirePager, 0);
 }
