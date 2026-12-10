@@ -1,5 +1,5 @@
-/* Live Blueprint v9 — Three.js stage + graceful SVG fallback.
-   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns.
+/* Live Blueprint v10 — Three.js stage + graceful SVG fallback.
+   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns · smtp.
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -438,6 +438,55 @@ const SCENES = {
       },
     ],
   },
+  smtp: {
+    cam: [0.4, 7.2, 18.4],
+    tgt: [1.6, 3.3, 0],
+    anchors: {
+      pent: [-8.0, 1.35, 2.4],
+      fw: [-0.8, 1.7, 1.0],
+      mx: [6.2, 1.6, 1.2],
+      ports: [2.2, 4.5, 0.7],
+      env: [6.2, 4.5, -0.6],
+      dir: [9.0, 3.0, -0.8],
+      gate: [2.8, 2.4, 1.8],
+      tls: [6.2, 6.7, -1.0],
+    },
+    labels: [
+      { id: "pent", p: [-8.0, 3.0, 2.4], t: "PENTESTER", c: C.cyan },
+      { id: "fw", p: [-0.8, 3.1, 1.0], t: "FIREWALL", c: C.amber },
+      { id: "mx", p: [6.2, 2.9, 1.2], t: "MX · 25", c: C.mint },
+      {
+        id: "ports",
+        p: [2.2, 5.5, 0.7],
+        t: "25 · 587 · 465",
+        c: C.cyan,
+        sp: "ports",
+      },
+      { id: "env", p: [6.2, 5.3, -0.6], t: "ENVELOPE", c: C.orange, sp: "env" },
+      {
+        id: "dir",
+        p: [9.0, 4.3, -0.8],
+        t: "RECIPIENTS",
+        c: C.violet,
+        sp: "dir",
+      },
+      {
+        id: "gate",
+        p: [2.8, 3.3, 1.8],
+        t: "RELAY GATE",
+        c: C.amber,
+        sp: "gate",
+      },
+      { id: "tls", p: [6.2, 7.5, -1.0], t: "STARTTLS", c: C.mint, sp: "tls" },
+      {
+        id: "wire",
+        p: [-1.8, 2.5, 1.9],
+        t: "25/tcp conversation",
+        c: C.cyan,
+        channel: "smtp",
+      },
+    ],
+  },
 };
 
 /* lifted cubic routes */
@@ -489,7 +538,13 @@ function ctrl(from, to, A) {
       [p0[0] + 3.6, p0[1] + 3.0, p0[2] - 0.5],
       [p3[0] - 2.6, p3[1] + 1.2, p3[2] + 0.3],
     ];
-  if (to === "app" || to === "orphan" || to === "home" || to === "zone")
+  if (
+    to === "app" ||
+    to === "orphan" ||
+    to === "home" ||
+    to === "zone" ||
+    to === "dir"
+  )
     return [
       [p0[0] + 4, p0[1] + 3.6, p0[2] - 0.6],
       [p3[0] - 2.8, p3[1] + 1.3, p3[2] + 0.3],
@@ -499,7 +554,7 @@ function ctrl(from, to, A) {
       [p0[0] - 0.4, p0[1] + 3.8, p0[2] - 1.8],
       [p3[0] - 1.6, p3[1] + 1.2, p3[2] + 2.0],
     ];
-  if (to === "index" || to === "rpc")
+  if (to === "index" || to === "rpc" || to === "ports")
     return [
       [p0[0] + 2.6, p0[1] + 2.2, p0[2] - 0.5],
       [p3[0] - 2, p3[1] + 1.0, p3[2] + 0.3],
@@ -519,7 +574,7 @@ function ctrl(from, to, A) {
       [p0[0] + 3, p0[1] + 1.2, p0[2] - 0.3],
       [p3[0] - 2, p3[1] + 0.9, p3[2] + 0.2],
     ];
-  if (to === "smb" || to === "nfs")
+  if (to === "smb" || to === "nfs" || to === "mx")
     return [
       [p0[0] + 3.8, p0[1] + 1.4, p0[2] - 0.3],
       [p3[0] - 3, p3[1] + 1.0, p3[2] + 0.2],
@@ -533,6 +588,11 @@ function ctrl(from, to, A) {
     return [
       [p0[0] + 1.4, p0[1] + 0.6, p0[2]],
       [p3[0] - 1.6, p3[1] + 0.9, p3[2] - 0.1],
+    ];
+  if (from === "gate" && to === "mx")
+    return [
+      [p0[0] + 1.4, p0[1] + 0.5, p0[2]],
+      [p3[0] - 1.6, p3[1] + 0.8, p3[2] - 0.1],
     ];
   if (from === "nfs" && (to === "share" || to === "backup" || to === "home"))
     return [
@@ -566,7 +626,9 @@ function route(ev, A) {
       [0, 1, 0],
       [0, 0, 0],
     ];
-  const forward = ["pent", "resolver", "auth", "smb", "nfs"].includes(ev.from);
+  const forward = ["pent", "resolver", "auth", "smb", "nfs", "gate"].includes(
+    ev.from,
+  );
   const m = forward
     ? ctrl(ev.from, ev.to, A)
     : ctrl(ev.to, ev.from, A).slice().reverse();
@@ -658,6 +720,13 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   const verAt = opts.verAt ?? null,
     gateAt = opts.gateAt ?? null,
     zoneAt = opts.zoneAt ?? null;
+  const portsAt = opts.portsAt ?? null,
+    ehloAt = opts.ehloAt ?? null,
+    tlsAt = opts.tlsAt ?? null;
+  const vrfyAt = opts.vrfyAt ?? null,
+    rcptAt = opts.rcptAt ?? null,
+    envAt = opts.envAt ?? null;
+  const relayAt = opts.relayAt ?? null;
 
   const envOf = (wins) => (T) => {
     let e = 0;
@@ -944,12 +1013,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ dig version.bind CHAOS", "#2CE8D5"],
-      ['"9.16.1-Ubuntu"', "#FFC24D"],
-      ["➜ dig AXFR acme-corp…", "#2CE8D5"],
-      [";; 14 records transferred", "#46F2A6"],
-      ["dc01.corp  10.20.0.10", "#FF8A3D"],
-      ["➜ ldns-walk @…", "#2CE8D5"],
+      ["➜ nc -nv 203.0.113.25 25", "#2CE8D5"],
+      ["220 ESMTP Postfix", "#46F2A6"],
+      ["➜ EHLO trace", "#2CE8D5"],
+      ["250 STARTTLS · AUTH PLAIN", "#FFC24D"],
+      ["➜ RCPT TO: d.reyes@…", "#2CE8D5"],
+      ["250 Ok / 550 User unknown", "#FF8A3D"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -1232,6 +1301,15 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     zonePlates = [],
     zoneGlow = null,
     zoneGroup = null;
+  let plainWire = null,
+    tlsWire = null,
+    portsNode = null,
+    envNode = null,
+    dirPlates = [],
+    dirGlow = null,
+    dirGroup = null,
+    relayNode = null,
+    tlsNode = null;
 
   function serverTower(pos, color) {
     const g = new THREE.Group();
@@ -2248,8 +2326,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.4,
       C.mint,
     );
-  } else {
-    /* ---------- dns: UDP query wire, TCP transfer wire, zone stack ---------- */
+  } else if (sceneName === "dns") {
     nodes.ns = serverTower(A.ns, C.cyan);
     udpLine = channel(
       [A.pent[0] + 0.8, 1.5, A.pent[2] - 0.3],
@@ -2263,7 +2340,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       2.1,
       C.violet,
     );
-
     verNode = textPlate(2.3, 0.58, A.ver, C.ice, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2277,8 +2353,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("version.bind · CHAOS TXT", 20, h * 0.8);
     });
-
-    /* recursion gate: open = amber warning */
     const gmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -2301,8 +2375,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ring(A.gate[0], 0.05, A.gate[2], 0.98, C.amber);
     disc(A.gate[0], A.gate[2], C.amber, 2.5, 0.2);
     gateNode = { mat: gmat, edge: gEdge.material, glow: gGlow, mesh: gMesh };
-
-    /* zone file: a stack of record plates that dumps at once */
     const zp = A.zone;
     zoneGroup = new THREE.Group();
     zoneGroup.position.set(zp[0], 0, zp[2]);
@@ -2329,6 +2401,153 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ring(zp[0], 0.05, zp[2], 1.2, C.mint);
     disc(zp[0], zp[2], C.mint, 2.9, 0.2);
     nodes.zone = { glow: zoneGlow, group: zoneGroup, baseY: zp[1] };
+  } else {
+    /* ---------- smtp: one conversation, wrapped by STARTTLS ---------- */
+    nodes.mx = serverTower(A.mx, C.mint);
+    plainWire = channel(
+      [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
+      A.mx,
+      1.0,
+      C.cyan,
+    );
+    tlsWire = channel(
+      [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
+      A.mx,
+      1.0,
+      C.mint,
+    );
+
+    /* port triad: 25 / 587 / 465 */
+    const pGroup = new THREE.Group();
+    pGroup.position.set(...A.ports);
+    const pmat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.cyan,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const pBox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.9, 0.5), pmat);
+    const pEdge = edges(pBox, C.cyan, 0.2);
+    pGroup.add(pBox);
+    const lamps = [];
+    [
+      [-0.62, C.mint],
+      [0, C.cyan],
+      [0.62, C.dim],
+    ].forEach(([x, col]) => {
+      const lm = new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 0.1,
+      });
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), lm);
+      dot.position.set(x, -0.2, 0.28);
+      pGroup.add(dot);
+      lamps.push(lm);
+    });
+    scene.add(pGroup);
+    const pGlow = sprite(C.cyan, 2.5, 0.5);
+    pGlow.position.set(...A.ports);
+    ring(A.ports[0], 0.05, A.ports[2], 1.15, C.cyan);
+    disc(A.ports[0], A.ports[2], C.cyan, 2.7, 0.2);
+    portsNode = {
+      mat: pmat,
+      edge: pEdge.material,
+      glow: pGlow,
+      mesh: pGroup,
+      lamps,
+      baseY: A.ports[1],
+    };
+
+    /* envelope: MAIL FROM / RCPT TO */
+    envNode = textPlate(2.5, 0.66, A.env, C.orange, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#FF8A3D";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 28px monospace";
+      g.fillStyle = "#FF8A3D";
+      g.fillText("MAIL FROM · RCPT TO", 18, h * 0.42);
+      g.font = "19px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("envelope ≠ From: header", 18, h * 0.78);
+    });
+
+    /* recipient directory */
+    const dp = A.dir;
+    dirGroup = new THREE.Group();
+    dirGroup.position.set(dp[0], 0, dp[2]);
+    for (let i = 0; i < 4; i++) {
+      const dm = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.5,
+        metalness: 0.25,
+        emissive: C.violet,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.06,
+      });
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 1.15), dm);
+      plate.position.y = dp[1] + i * 0.28 - 0.5;
+      plate.rotation.y = (i - 1.5) * 0.07;
+      const e = edges(plate, C.violet, 0.16);
+      dirGroup.add(plate);
+      dirPlates.push({ mat: dm, edge: e.material, mesh: plate });
+    }
+    scene.add(dirGroup);
+    dirGlow = sprite(C.violet, 2.6, 0.5);
+    dirGlow.position.set(dp[0], dp[1], dp[2]);
+    ring(dp[0], 0.05, dp[2], 1.15, C.violet);
+    disc(dp[0], dp[2], C.violet, 2.8, 0.2);
+    nodes.dir = { glow: dirGlow, group: dirGroup, baseY: dp[1] };
+
+    /* relay gate */
+    const rmat2 = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.amber,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const rMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.58, 0.14, 10, 32),
+      rmat2,
+    );
+    rMesh.position.set(...A.gate);
+    rMesh.rotation.y = 0.5;
+    const rEdge2 = edges(rMesh, C.amber, 0.2);
+    scene.add(rMesh);
+    const rGlow2 = sprite(C.amber, 2.1, 0.5);
+    rGlow2.position.set(...A.gate);
+    ring(A.gate[0], 0.05, A.gate[2], 0.98, C.amber);
+    disc(A.gate[0], A.gate[2], C.amber, 2.5, 0.2);
+    relayNode = {
+      mat: rmat2,
+      edge: rEdge2.material,
+      glow: rGlow2,
+      mesh: rMesh,
+    };
+
+    /* STARTTLS shield */
+    tlsNode = textPlate(2.4, 0.6, A.tls, C.mint, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#46F2A6";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 30px monospace";
+      g.fillStyle = "#46F2A6";
+      g.fillText("STARTTLS · TLSv1.3", 18, h * 0.44);
+      g.font = "19px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("offered — not required", 18, h * 0.8);
+    });
   }
 
   /* event visuals */
@@ -2406,7 +2625,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       n.smb ||
       n.exp ||
       n.nfs ||
-      n.dq
+      n.dq ||
+      n.sp
         ? " leaf"
         : "");
     el.textContent = n.t;
@@ -2497,6 +2717,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (n.channel === "data") return dataEnv(T) > 0.15 ? 0.95 : 0;
     if (n.channel === "udp") return queryEnv(T) > 0.15 ? 0.95 : 0;
     if (n.channel === "tcp") return transferEnv(T) > 0.15 ? 0.95 : 0;
+    if (n.channel === "smtp")
+      return sessionAt !== null && T >= sessionAt ? 0.85 : 0;
     if (n.reveal === "banner") return revealed(bannerAt, T, "banner");
     if (n.reveal === "files") return revealed(filesAt, T, "files");
     if (n.share) return revealed(shareAt[n.id], T, n.id);
@@ -2510,6 +2732,11 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (n.dq === "ver") return revealed(verAt, T, "ver", 0.6);
     if (n.dq === "gate") return revealed(gateAt, T, "gate", 0.6);
     if (n.dq === "zone") return revealed(zoneAt, T, "zone", 0.6);
+    if (n.sp === "ports") return revealed(portsAt, T, "ports", 0.6);
+    if (n.sp === "env") return revealed(envAt, T, "env", 0.6);
+    if (n.sp === "dir") return revealed(rcptAt, T, "dir", 0.6);
+    if (n.sp === "gate") return revealed(relayAt, T, "gate", 0.6);
+    if (n.sp === "tls") return revealed(tlsAt, T, "tls", 0.6);
     if (n.leaf) return revealed(leafAt[n.id], T, n.id);
     if (n.asset) return revealed(assetAt[n.id], T, n.id);
     if (n.person)
@@ -2611,6 +2838,21 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (node.face) node.face.opacity = 0.08 + 0.92 * p;
     node.glow.visible = p > 0.02;
     node.glow.material.opacity = (0.4 * p + f * 0.3) * glowK;
+    return p;
+  };
+  const paintGate = (node, at, id, T, drift, time) => {
+    const p = clamp01((T - (at ?? 1e9)) / 0.7),
+      f = focusId === id ? 0.35 : 0;
+    node.mat.opacity = (0.08 + 0.8 * p) * (xray ? 0.3 : 1);
+    node.mat.emissiveIntensity = (0.06 + 0.5 * p + f) * glowK;
+    node.edge.opacity = 0.2 + 0.6 * p + f * 0.4;
+    node.glow.visible = p > 0.02;
+    node.glow.material.opacity =
+      (0.4 * p +
+        f * 0.3 +
+        (p > 0.9 && drift ? (Math.sin(time * 2.1) * 0.5 + 0.5) * 0.16 : 0)) *
+      glowK;
+    if (drift) node.mesh.rotation.z += 0.004;
     return p;
   };
 
@@ -2862,7 +3104,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateDns(T, time, drift) {
-    /* two transports on the same port */
     const qe = queryEnv(T),
       te = transferEnv(T);
     udpLine.line.material.opacity = (0.04 + 0.55 * qe) * glowK;
@@ -2873,24 +3114,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       udpLine.line.material.dashSize = 0.22 + Math.sin(time * 3.2) * 0.03;
       tcpLine.line.material.dashSize = 0.34 + Math.sin(time * 1.2) * 0.04;
     }
-
     paintPlate(verNode, verAt, "ver", T);
-
-    /* recursion gate stays amber once known open */
-    const gp = clamp01((T - (gateAt ?? 1e9)) / 0.7),
-      gf = focusId === "gate" ? 0.35 : 0;
-    gateNode.mat.opacity = (0.08 + 0.8 * gp) * (xray ? 0.3 : 1);
-    gateNode.mat.emissiveIntensity = (0.06 + 0.5 * gp + gf) * glowK;
-    gateNode.edge.opacity = 0.2 + 0.6 * gp + gf * 0.4;
-    gateNode.glow.visible = gp > 0.02;
-    gateNode.glow.material.opacity =
-      (0.4 * gp +
-        gf * 0.3 +
-        (gp > 0.9 && drift ? (Math.sin(time * 2.1) * 0.5 + 0.5) * 0.16 : 0)) *
-      glowK;
-    if (drift) gateNode.mesh.rotation.z += 0.004;
-
-    /* zone stack dumps together */
+    paintGate(gateNode, gateAt, "gate", T, drift, time);
     const zp = clamp01((T - (zoneAt ?? 1e9)) / 0.8),
       zf = focusId === "zone" ? 0.3 : 0;
     zonePlates.forEach((z, i) => {
@@ -2902,6 +3127,55 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     zoneGlow.visible = zp > 0.02;
     zoneGlow.material.opacity = (0.4 * zp + zf * 0.3) * glowK;
     if (drift) zoneGroup.rotation.y = Math.sin(time * 0.45) * 0.12;
+  }
+
+  function updateSmtp(T, time, drift) {
+    /* one wire; STARTTLS re-colours it in place */
+    const sp = sessionAt === null ? 1 : clamp01((T - sessionAt) / 0.8);
+    const tp = tlsAt === null ? 0 : clamp01((T - tlsAt) / 0.9);
+    growLine(plainWire, sp, 0.05, 0.5 * (1 - tp));
+    growLine(tlsWire, sp * tp, 0.0, 0.58);
+    if (drift) {
+      plainWire.line.material.dashSize = 0.3 + Math.sin(time * 1.3) * 0.03;
+      tlsWire.line.material.dashSize = 0.16 + Math.sin(time * 2.6) * 0.02;
+    }
+
+    /* port triad */
+    const pp = clamp01((T - (portsAt ?? 1e9)) / 0.7),
+      pf = focusId === "ports" ? 0.35 : 0;
+    portsNode.mat.opacity = (0.08 + 0.82 * pp) * (xray ? 0.3 : 1);
+    portsNode.mat.emissiveIntensity = (0.06 + 0.45 * pp + pf) * glowK;
+    portsNode.edge.opacity = 0.2 + 0.6 * pp + pf * 0.4;
+    portsNode.glow.visible = pp > 0.02;
+    portsNode.glow.material.opacity = (0.4 * pp + pf * 0.3) * glowK;
+    const lampAt = [bannerAt, portsAt, portsAt];
+    portsNode.lamps.forEach((m, i) => {
+      const on = clamp01((T - ((lampAt[i] ?? 1e9) + i * 0.25)) / 0.4);
+      m.emissiveIntensity = (0.08 + (i === 2 ? 0.35 : 1.15) * on) * glowK;
+    });
+    if (drift)
+      portsNode.mesh.position.y =
+        portsNode.baseY + Math.sin(time * 0.85) * 0.07;
+
+    paintPlate(envNode, envAt, "env", T);
+    const tlsP = paintPlate(tlsNode, tlsAt, "tls", T);
+    if (tlsP > 0.9 && drift)
+      tlsNode.glow.material.opacity +=
+        (Math.sin(time * 1.8) * 0.5 + 0.5) * 0.14 * glowK;
+    paintGate(relayNode, relayAt, "gate", T, drift, time);
+
+    /* recipient directory reveals as RCPT answers land */
+    const dp = clamp01((T - (rcptAt ?? 1e9)) / 0.8),
+      df = focusId === "dir" ? 0.3 : 0;
+    dirPlates.forEach((d, i) => {
+      const p = clamp01((T - ((rcptAt ?? 1e9) + i * 0.35)) / 0.6);
+      d.mat.opacity = (0.06 + 0.82 * p) * (xray ? 0.3 : 1);
+      d.mat.emissiveIntensity = (0.04 + 0.45 * p + df) * glowK;
+      d.edge.opacity = 0.16 + 0.6 * p + df * 0.4;
+    });
+    dirGlow.visible = dp > 0.02;
+    dirGlow.material.opacity = (0.4 * dp + df * 0.3) * glowK;
+    if (drift) dirGroup.rotation.y = Math.sin(time * 0.5) * 0.12;
   }
 
   const pktLabels = [];
@@ -2928,7 +3202,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sceneName === "smb") updateSmb(T, time, drift);
     if (sceneName === "nfs") updateNfs(T, time, drift);
     if (sceneName === "dns") updateDns(T, time, drift);
-    ["web", "ns", "site", "ftp", "smb", "nfs"].forEach((k) => {
+    if (sceneName === "smtp") updateSmtp(T, time, drift);
+    ["web", "ns", "site", "ftp", "smb", "nfs", "mx"].forEach((k) => {
       if (nodes[k]?.leds)
         nodes[k].leds.forEach((l) => {
           l.material.emissiveIntensity =
@@ -3151,6 +3426,11 @@ function build2D(mount, labelsEl, events, opts) {
   const verAt = opts.verAt ?? 1e9,
     gateAt = opts.gateAt ?? 1e9,
     zoneAt = opts.zoneAt ?? 1e9;
+  const portsAt = opts.portsAt ?? 1e9,
+    tlsAt = opts.tlsAt ?? 1e9,
+    rcptAt = opts.rcptAt ?? 1e9;
+  const envAt = opts.envAt ?? 1e9,
+    relayAt = opts.relayAt ?? 1e9;
   const envOf = (wins) => (T) => {
     let e = 0;
     for (const [a, b] of wins)
@@ -3254,8 +3534,36 @@ function build2D(mount, labelsEl, events, opts) {
     sessionPath = null,
     mountPath = null;
   let udpPath = null,
-    tcpPath = null;
-  if (sceneName === "dns") {
+    tcpPath = null,
+    plainPath = null,
+    tlsPath = null;
+  if (sceneName === "smtp") {
+    box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(110, 420);
+    box("fw", 300, 420, 32, 130, "FIREWALL", C.amber);
+    box("ports", 400, 150, 210, 60, "25 · 587 · 465", C.cyan);
+    box("gate", 420, 300, 180, 58, "relay: denied", C.amber);
+    box("mx", 700, 420, 150, 110, "MX · 25", C.mint);
+    box("env", 700, 250, 250, 58, "MAIL FROM · RCPT TO", C.orange);
+    box("dir", 910, 250, 150, 110, "RECIPIENTS", C.violet);
+    box("tls", 740, 80, 270, 54, "STARTTLS · TLSv1.3", C.mint);
+    plainPath = el("path", {
+      d: "M 175 405 Q 440 350 625 410",
+      fill: "none",
+      stroke: hex(C.cyan),
+      "stroke-opacity": 0,
+      "stroke-width": 2,
+      "stroke-dasharray": "10 6",
+    });
+    tlsPath = el("path", {
+      d: "M 175 405 Q 440 350 625 410",
+      fill: "none",
+      stroke: hex(C.mint),
+      "stroke-opacity": 0,
+      "stroke-width": 2.6,
+      "stroke-dasharray": "5 4",
+    });
+  } else if (sceneName === "dns") {
     box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
     pentKeys(110, 420);
     box("fw", 300, 420, 32, 130, "FIREWALL", C.amber);
@@ -3661,6 +3969,20 @@ function build2D(mount, labelsEl, events, opts) {
       fade("ver", clamp01((T - verAt) / 0.7));
       fade("gate", clamp01((T - gateAt) / 0.7));
       fade("zone", clamp01((T - zoneAt) / 0.8));
+    }
+    if (sceneName === "smtp") {
+      const sp = clamp01((T - sessionAt) / 0.8),
+        tp = clamp01((T - tlsAt) / 0.9);
+      plainPath.setAttribute(
+        "stroke-opacity",
+        (0.05 + 0.5 * sp * (1 - tp)) * glowK,
+      );
+      tlsPath.setAttribute("stroke-opacity", 0.6 * sp * tp * glowK);
+      fade("ports", clamp01((T - portsAt) / 0.7));
+      fade("env", clamp01((T - envAt) / 0.7));
+      fade("dir", clamp01((T - rcptAt) / 0.8));
+      fade("gate", clamp01((T - relayAt) / 0.7));
+      fade("tls", clamp01((T - tlsAt) / 0.7));
     }
     for (const v of visuals) {
       const ev = v.ev;
