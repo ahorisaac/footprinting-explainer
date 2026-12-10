@@ -54,7 +54,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 21 = FTP, 22 = SSH.",
+    "A numbered door where a service listens. 445 = SMB, 22 = SSH.",
   ],
   banner: [
     "Service banner",
@@ -138,11 +138,11 @@ const GLOSSARY = {
     "Amazon\u2019s object storage. Buckets are addressed as name.s3.amazonaws.com.",
   ],
   listing: [
-    "Bucket listing",
-    "The index of object names. Readable listing is a finding on its own.",
+    "Listing",
+    "The index of names. Readable listing is a finding on its own.",
   ],
   accessdenied: [
-    "403 AccessDenied",
+    "Access denied",
     "The resource exists but refuses you. Existence is still information.",
   ],
   nosuchbucket: [
@@ -151,7 +151,7 @@ const GLOSSARY = {
   ],
   anonymous: [
     "Anonymous login",
-    'Username "anonymous", any password. A guest door many admins forget to close.',
+    "A guest door with no real password. Common on FTP, called a null session on SMB.",
   ],
   saas: [
     "SaaS",
@@ -211,35 +211,29 @@ const GLOSSARY = {
   ],
   ftp: [
     "FTP",
-    "File Transfer Protocol. Port 21 for commands, a second connection for the actual data.",
+    "File Transfer Protocol. Port 21 for commands, a second connection for the data.",
   ],
-  ftps: [
-    "FTPS",
-    "FTP wrapped in TLS. Usually port 990, or explicit TLS on 21. Same protocol, encrypted.",
-  ],
-  sftp: [
-    "SFTP",
-    "Not FTP at all — a file subsystem of SSH on port 22. Different protocol, different hardening.",
-  ],
+  ftps: ["FTPS", "FTP wrapped in TLS. Same protocol, encrypted."],
+  sftp: ["SFTP", "Not FTP — a file subsystem of SSH on port 22."],
   controlch: [
     "Control channel",
-    "The persistent connection on port 21 that carries commands and reply codes.",
+    "The persistent connection that carries commands and reply codes.",
   ],
   datach: [
     "Data channel",
     "A separate, short-lived connection that carries listings and file bytes.",
   ],
   pasv: [
-    "PASV / passive mode",
-    "The server opens a high port and waits; the client connects to it. Firewall-friendly.",
+    "Passive mode",
+    "The server opens a high port and waits; the client connects to it.",
   ],
   activemode: [
     "Active mode",
-    "The client listens and the server connects back from port 20. Often blocked by NAT.",
+    "The client listens and the server connects back from port 20.",
   ],
   vsftpd: [
     "vsFTPd",
-    "A common Linux FTP server. Version 2.3.4 famously shipped with a backdoor; 3.0.3 did not.",
+    "A common Linux FTP server. 2.3.4 shipped with a backdoor; 3.0.3 did not.",
   ],
   stor: [
     "STOR",
@@ -249,32 +243,73 @@ const GLOSSARY = {
     "RETR",
     "The FTP command that downloads a file. Reading a file is a separate authorization.",
   ],
-  cleartext: [
-    "Cleartext",
-    "Unencrypted. On plain FTP, usernames and passwords are readable on the wire.",
-  ],
+  cleartext: ["Cleartext", "Unencrypted. Readable by anyone on the path."],
   marker: [
     "Marker file",
     "A tiny, harmless file you upload to prove write access — never a payload.",
   ],
-  code220: ["220", "Service ready. The banner arrives with it."],
-  code230: ["230", "Login successful. You are in."],
-  code227: [
-    "227",
-    "Entering passive mode — the reply carries the IP and port for the data channel.",
+  smb: [
+    "SMB",
+    "Server Message Block. Windows file and printer sharing on port 445.",
   ],
-  code150: [
-    "150",
-    "Opening the data connection. The listing or transfer is about to flow.",
+  cifs: ["CIFS", "An old SMB dialect name. Modern servers speak SMB 2 and 3."],
+  share: ["Share", "A named folder offered over SMB, like Public or Finance."],
+  nullsession: [
+    "Null session",
+    "An SMB session with an empty username and password. Should be refused.",
   ],
-  code226: ["226", "Transfer complete. The data channel closes right after."],
-  code530: [
-    "530",
-    "Not logged in. Anonymous access is disabled — a good sign.",
+  ipc: [
+    "IPC$",
+    "A special share holding named pipes, not files. It is the door to RPC.",
   ],
-  code550: [
-    "550",
-    "Permission denied. The path exists but you may not touch it.",
+  namedpipe: [
+    "Named pipe",
+    "An inter-process channel exposed through IPC$. Tools call functions through it.",
+  ],
+  rpc: [
+    "RPC",
+    "Remote Procedure Call. Ask the server to run a lookup and return the answer.",
+  ],
+  dialect: [
+    "Dialect",
+    "The SMB version negotiated at connect time: 2.0.2, 2.1, 3.0, 3.1.1.",
+  ],
+  signing: [
+    "SMB signing",
+    'A cryptographic signature on each message. "Enabled" is optional; "required" is enforced.',
+  ],
+  relay: [
+    "Relay attack",
+    "Forwarding someone else\u2019s authentication to another host. Signing required blocks it.",
+  ],
+  acl: ["ACL", "Access control list: who may read, write or deny a share."],
+  smbclient: [
+    "smbclient",
+    "A command-line SMB client. -L lists shares, -N skips the password prompt.",
+  ],
+  smbmap: [
+    "smbmap",
+    "Lists shares and the permission you actually have on each one.",
+  ],
+  rpcclient: [
+    "rpcclient",
+    "Talks to SMB named pipes to enumerate users, groups and policy.",
+  ],
+  enum4linux: [
+    "enum4linux-ng",
+    "A wrapper that runs many SMB and RPC lookups in one pass.",
+  ],
+  domain: [
+    "Domain",
+    "A Windows administrative boundary. Its name shows up in SMB replies.",
+  ],
+  sid: [
+    "SID / RID",
+    "Windows identifiers. The RID at the end hints at account type and order.",
+  ],
+  treeconnect: [
+    "TREE_CONNECT",
+    "The SMB request that attaches you to one specific share.",
   ],
 };
 
