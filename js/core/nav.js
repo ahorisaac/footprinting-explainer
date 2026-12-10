@@ -35,7 +35,7 @@ const NAV = [
       { label: "NFS", href: "pages/nfs.html" },
       { label: "DNS", href: "pages/dns.html" },
       { label: "SMTP", href: "pages/smtp.html" },
-      { label: "IMAP / POP3" },
+      { label: "IMAP / POP3", href: "pages/imap-pop3.html" },
       { label: "SNMP" },
       { label: "MySQL" },
       { label: "MSSQL" },
