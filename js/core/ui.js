@@ -54,7 +54,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 80 = HTTP, 443 = HTTPS.",
+    "A numbered door where a service listens. 21 = FTP, 22 = SSH.",
   ],
   banner: [
     "Service banner",
@@ -137,29 +137,21 @@ const GLOSSARY = {
     "S3",
     "Amazon\u2019s object storage. Buckets are addressed as name.s3.amazonaws.com.",
   ],
-  blob: [
-    "Blob storage",
-    "Azure\u2019s object storage: name.blob.core.windows.net.",
-  ],
-  gcs: [
-    "Cloud Storage",
-    "Google\u2019s object storage: storage.googleapis.com/name.",
-  ],
   listing: [
     "Bucket listing",
-    "The XML index of object names. Readable listing is a finding on its own.",
+    "The index of object names. Readable listing is a finding on its own.",
   ],
   accessdenied: [
     "403 AccessDenied",
-    "The bucket exists but refuses you. Existence is still information.",
+    "The resource exists but refuses you. Existence is still information.",
   ],
   nosuchbucket: [
     "404 NoSuchBucket",
     "The named resource is gone. A DNS record still pointing here is dangling.",
   ],
   anonymous: [
-    "Anonymous request",
-    "A request sent with no credentials at all — what an outsider can do.",
+    "Anonymous login",
+    'Username "anonymous", any password. A guest door many admins forget to close.',
   ],
   saas: [
     "SaaS",
@@ -176,10 +168,6 @@ const GLOSSARY = {
   dangling: [
     "Dangling record",
     "DNS pointing at something deprovisioned. The empty lot of the internet.",
-  ],
-  dork: [
-    "Search dork",
-    "A precise search query, like site:s3.amazonaws.com acme, that finds exposed assets.",
   ],
   provider: [
     "Cloud provider",
@@ -209,18 +197,6 @@ const GLOSSARY = {
     "Handle",
     "A public username. Record the handle and the role, not a private life.",
   ],
-  spraying: [
-    "Password spraying",
-    "Trying one weak password across many accounts. Only ever with a separate written scope.",
-  ],
-  phishing: [
-    "Phishing",
-    "Tricking a person into handing over access. Out of scope unless explicitly authorised.",
-  ],
-  doxxing: [
-    "Doxxing",
-    "Publishing private details about a person. Never acceptable, in any test.",
-  ],
   breach: [
     "Breach exposure",
     "A past incident where a company\u2019s accounts appeared in leaked data.",
@@ -232,6 +208,73 @@ const GLOSSARY = {
   minimization: [
     "Data minimization",
     "Collect the smallest amount that proves the point, then stop.",
+  ],
+  ftp: [
+    "FTP",
+    "File Transfer Protocol. Port 21 for commands, a second connection for the actual data.",
+  ],
+  ftps: [
+    "FTPS",
+    "FTP wrapped in TLS. Usually port 990, or explicit TLS on 21. Same protocol, encrypted.",
+  ],
+  sftp: [
+    "SFTP",
+    "Not FTP at all — a file subsystem of SSH on port 22. Different protocol, different hardening.",
+  ],
+  controlch: [
+    "Control channel",
+    "The persistent connection on port 21 that carries commands and reply codes.",
+  ],
+  datach: [
+    "Data channel",
+    "A separate, short-lived connection that carries listings and file bytes.",
+  ],
+  pasv: [
+    "PASV / passive mode",
+    "The server opens a high port and waits; the client connects to it. Firewall-friendly.",
+  ],
+  activemode: [
+    "Active mode",
+    "The client listens and the server connects back from port 20. Often blocked by NAT.",
+  ],
+  vsftpd: [
+    "vsFTPd",
+    "A common Linux FTP server. Version 2.3.4 famously shipped with a backdoor; 3.0.3 did not.",
+  ],
+  stor: [
+    "STOR",
+    "The FTP command that uploads a file. Anonymous STOR means anyone can write.",
+  ],
+  retr: [
+    "RETR",
+    "The FTP command that downloads a file. Reading a file is a separate authorization.",
+  ],
+  cleartext: [
+    "Cleartext",
+    "Unencrypted. On plain FTP, usernames and passwords are readable on the wire.",
+  ],
+  marker: [
+    "Marker file",
+    "A tiny, harmless file you upload to prove write access — never a payload.",
+  ],
+  code220: ["220", "Service ready. The banner arrives with it."],
+  code230: ["230", "Login successful. You are in."],
+  code227: [
+    "227",
+    "Entering passive mode — the reply carries the IP and port for the data channel.",
+  ],
+  code150: [
+    "150",
+    "Opening the data connection. The listing or transfer is about to flow.",
+  ],
+  code226: ["226", "Transfer complete. The data channel closes right after."],
+  code530: [
+    "530",
+    "Not logged in. Anonymous access is disabled — a good sign.",
+  ],
+  code550: [
+    "550",
+    "Permission denied. The path exists but you may not touch it.",
   ],
 };
 
