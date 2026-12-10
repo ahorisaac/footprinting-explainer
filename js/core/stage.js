@@ -1,5 +1,5 @@
-/* Live Blueprint v6 — Three.js stage + graceful SVG fallback.
-   Scenes: edge (01) · tower (02) · domain (03) · cloud (04) · staff (05) · ftp (06).
+/* Live Blueprint v7 — Three.js stage + graceful SVG fallback.
+   Scenes: edge · tower · domain · cloud · staff · ftp · smb.
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -22,21 +22,21 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
 export const LAYERS = [
-  { id: "L1", name: "INTERNET PRESENCE", short: "PRESENCE", color: C.cyan },
-  { id: "L2", name: "GATEWAY", short: "GATEWAY", color: C.blue },
-  { id: "L3", name: "ACCESSIBLE SERVICES", short: "SERVICES", color: C.mint },
-  { id: "L4", name: "PROCESSES", short: "PROCESSES", color: C.violet },
-  { id: "L5", name: "PRIVILEGES", short: "PRIVILEGES", color: C.amber },
-  { id: "L6", name: "OS SETUP", short: "OS", color: C.ice },
+  { id: "L1", short: "PRESENCE", color: C.cyan },
+  { id: "L2", short: "GATEWAY", color: C.blue },
+  { id: "L3", short: "SERVICES", color: C.mint },
+  { id: "L4", short: "PROCESSES", color: C.violet },
+  { id: "L5", short: "PRIVILEGES", color: C.amber },
+  { id: "L6", short: "OS", color: C.ice },
 ];
 
 export const LEAVES = [
-  { id: "www", color: C.cyan, type: "A" },
-  { id: "mail", color: C.mint, type: "MX" },
-  { id: "vpn", color: C.blue, type: "A" },
-  { id: "dev", color: C.amber, type: "A" },
-  { id: "staging", color: C.violet, type: "CNAME" },
-  { id: "backup", color: C.orange, type: "A" },
+  { id: "www", color: C.cyan },
+  { id: "mail", color: C.mint },
+  { id: "vpn", color: C.blue },
+  { id: "dev", color: C.amber },
+  { id: "staging", color: C.violet },
+  { id: "backup", color: C.orange },
 ];
 
 export const PEOPLE = [
@@ -46,7 +46,13 @@ export const PEOPLE = [
   { id: "support", color: C.mint, role: "BOT" },
 ];
 
-/* Anchor tables are declared before SCENES: it reads them while building labels. */
+export const SHARES = [
+  { id: "public", color: C.mint, label: "PUBLIC" },
+  { id: "finance", color: C.red, label: "FINANCE" },
+  { id: "ipc", color: C.violet, label: "IPC$" },
+];
+
+/* Anchor tables first: SCENES reads them while building labels. */
 const SCENES_STAFF_PERSON = {
   lead: [5.4, 4.6, -0.4],
   ops: [3.2, 2.8, 0.2],
@@ -66,6 +72,11 @@ const SCENES_CLOUD_ASSET = {
   backup: [5.6, 1.1, 0.2],
   app: [3.6, 4.6, -0.5],
   orphan: [7.4, 4.6, -0.6],
+};
+const SCENES_SMB_SHARE = {
+  public: [3.4, 4.4, -0.4],
+  finance: [6.2, 4.8, -0.7],
+  ipc: [8.8, 4.2, -0.4],
 };
 
 const SCENES = {
@@ -294,6 +305,43 @@ const SCENES = {
       },
     ],
   },
+  smb: {
+    cam: [0.4, 7.0, 18.0],
+    tgt: [1.6, 3.2, 0],
+    anchors: {
+      pent: [-8.0, 1.35, 2.4],
+      fw: [0.4, 1.7, 1.0],
+      auth: [2.2, 2.6, 1.4],
+      smb: [6.2, 1.6, 1.2],
+      ...SCENES_SMB_SHARE,
+      domain: [6.2, 6.3, -0.8],
+      sign: [4.4, 2.5, 1.8],
+    },
+    labels: [
+      { id: "pent", p: [-8.0, 3.0, 2.4], t: "PENTESTER", c: C.cyan },
+      { id: "fw", p: [0.4, 3.1, 1.0], t: "FIREWALL", c: C.amber },
+      { id: "auth", p: [2.2, 3.5, 1.4], t: "SESSION", c: C.cyan, smb: "auth" },
+      { id: "smb", p: [6.2, 2.9, 1.2], t: "SMB · 445", c: C.blue },
+      { id: "sign", p: [4.4, 3.4, 1.8], t: "SIGNING", c: C.amber, smb: "sign" },
+      {
+        id: "domain",
+        p: [6.2, 7.1, -0.8],
+        t: "DOMAIN",
+        c: C.ice,
+        smb: "domain",
+      },
+      ...SHARES.map((S) => {
+        const a = SCENES_SMB_SHARE[S.id];
+        return {
+          id: S.id,
+          share: S.id,
+          c: S.color,
+          p: [a[0], a[1] + 0.95, a[2]],
+          t: S.label,
+        };
+      }),
+    ],
+  },
 };
 
 /* lifted cubic routes */
@@ -370,6 +418,31 @@ function ctrl(from, to, A) {
       [p0[0] + 3.4, p0[1] + 3.1, p0[2] - 0.4],
       [p3[0] - 3.2, p3[1] + 1.1, p3[2] + 0.2],
     ];
+  if (to === "auth")
+    return [
+      [p0[0] + 3, p0[1] + 1.2, p0[2] - 0.3],
+      [p3[0] - 2, p3[1] + 0.9, p3[2] + 0.2],
+    ];
+  if (to === "smb")
+    return [
+      [p0[0] + 3.8, p0[1] + 1.4, p0[2] - 0.3],
+      [p3[0] - 3, p3[1] + 1.0, p3[2] + 0.2],
+    ];
+  if (to === "public" || to === "finance" || to === "ipc")
+    return [
+      [p0[0] + 3.6, p0[1] + 3.2, p0[2] - 0.5],
+      [p3[0] - 2.6, p3[1] + 1.2, p3[2] + 0.3],
+    ];
+  if (from === "auth" && to === "smb")
+    return [
+      [p0[0] + 1.4, p0[1] + 0.6, p0[2]],
+      [p3[0] - 1.6, p3[1] + 0.9, p3[2] - 0.1],
+    ];
+  if (from === "smb" && (to === "public" || to === "finance" || to === "ipc"))
+    return [
+      [p0[0], p0[1] + 1.6, p0[2] - 0.2],
+      [p3[0], p3[1] - 1.0, p3[2] + 0.2],
+    ];
   if (to[0] === "L") {
     const i = +to[1] - 1;
     if (i <= 2)
@@ -397,7 +470,11 @@ function route(ev, A) {
       [0, 1, 0],
       [0, 0, 0],
     ];
-  const forward = ev.from === "pent" || ev.from === "resolver";
+  const forward =
+    ev.from === "pent" ||
+    ev.from === "resolver" ||
+    ev.from === "auth" ||
+    ev.from === "smb";
   const m = forward
     ? ctrl(ev.from, ev.to, A)
     : ctrl(ev.to, ev.from, A).slice().reverse();
@@ -474,16 +551,24 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   const bannerAt = opts.bannerAt ?? null;
   const filesAt = opts.filesAt ?? null;
   const markerAt = opts.markerAt ?? null;
+  const sessionAt = opts.sessionAt ?? null;
+  const shareAt = opts.shareAt || {};
+  const permAt = opts.permAt || {};
+  const signAt = opts.signAt ?? null;
+  const domainAt = opts.domainAt ?? null;
+  const rpcAt = opts.rpcAt ?? null;
 
-  /* data-channel envelope: fades in/out around each transfer window */
   const dataEnv = (T) => {
     let e = 0;
     for (const [a, b] of dataWindows) {
-      if (T >= a - 0.35 && T <= b + 0.5) {
-        const inK = clamp01((T - (a - 0.35)) / 0.35);
-        const outK = clamp01((b + 0.5 - T) / 0.5);
-        e = Math.max(e, Math.min(inK, outK));
-      }
+      if (T >= a - 0.35 && T <= b + 0.5)
+        e = Math.max(
+          e,
+          Math.min(
+            clamp01((T - (a - 0.35)) / 0.35),
+            clamp01((b + 0.5 - T) / 0.5),
+          ),
+        );
     }
     return e;
   };
@@ -613,6 +698,40 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(s);
     return s;
   };
+  const textPlate = (w, h, pos, color, draw) => {
+    const cv = document.createElement("canvas");
+    cv.width = 512;
+    cv.height = Math.round((512 * h) / w);
+    draw(cv.getContext("2d"), cv.width, cv.height);
+    const mat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.3,
+      emissive: color,
+      emissiveIntensity: 0.05,
+      transparent: true,
+      opacity: 0.07,
+    });
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), mat);
+    plate.position.set(...pos);
+    const e = edges(plate, color, 0.18);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(w * 0.94, h * 0.84),
+      new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(cv),
+        transparent: true,
+        opacity: 0.08,
+      }),
+    );
+    face.position.z = 0.07;
+    plate.add(face);
+    scene.add(plate);
+    const glow = sprite(color, w, 0.5);
+    glow.position.set(...pos);
+    ring(pos[0], 0.05, pos[2], w * 0.5, color);
+    disc(pos[0], pos[2], color, w * 1.1, 0.18);
+    return { mat, edge: e.material, face: face.material, glow, mesh: plate };
+  };
 
   /* environment */
   (() => {
@@ -697,12 +816,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fill();
     });
     const lines = [
-      ["➜ nc -nv 203.0.113.20 21", "#2CE8D5"],
-      ["220 (vsFTPd 3.0.3)", "#46F2A6"],
-      ["➜ nmap --script ftp-anon", "#2CE8D5"],
-      ["230 Anonymous login allowed", "#FFC24D"],
-      ["➜ curl -T trace-probe.txt", "#2CE8D5"],
-      ["226 Transfer complete", "#FF8A3D"],
+      ["➜ nmap -p445 --script …", "#2CE8D5"],
+      ["SMB 3.1.1 · signing optional", "#FFC24D"],
+      ["➜ smbclient -L //… -N", "#2CE8D5"],
+      ["Public · Finance · IPC$", "#46F2A6"],
+      ["➜ smbmap -H …", "#2CE8D5"],
+      ["READ ONLY / NO ACCESS", "#FF8A3D"],
       ["➜ _", "#E9F4FF"],
     ];
     g.font = "11px monospace";
@@ -717,7 +836,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     const g = new THREE.Group();
     g.position.set(anchor[0], 0, anchor[2]);
     g.rotation.y = rotY;
-
     const desk = new THREE.Mesh(
       new THREE.BoxGeometry(3.0, 0.12, 1.8),
       blueprint(),
@@ -738,7 +856,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       leg.position.set(x, 0.31, z);
       g.add(leg);
     });
-
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(1.6, 0.08, 1.05),
       blueprint(),
@@ -746,7 +863,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     base.position.set(0, 0.72, -0.15);
     edges(base, 0x7fe9ff, 0.6);
     g.add(base);
-
     const COLS = 15,
       ROWS = 5,
       N = COLS * ROWS;
@@ -797,7 +913,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     pad.rotation.x = -Math.PI / 2;
     pad.position.set(0, 0.767, 0.22);
     g.add(pad);
-
     const lid = new THREE.Mesh(
       new THREE.BoxGeometry(1.6, 1.02, 0.07),
       blueprint(),
@@ -817,7 +932,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     spill.scale.set(2.6, 2.0, 1);
     spill.position.set(0, 1.3, -0.4);
     g.add(spill);
-
     const cloth = new THREE.MeshStandardMaterial({
       color: 0x0e2233,
       roughness: 0.85,
@@ -859,7 +973,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     limb([-0.34, 1.5, 0.9], [-0.42, 0.82, -0.1], 0.095);
     limb([0.34, 1.5, 0.9], [0.42, 0.82, -0.1], 0.095);
-
     const mouse = new THREE.Mesh(
       new THREE.SphereGeometry(0.11, 14, 10),
       blueprint(),
@@ -874,7 +987,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     mug.position.set(-1.15, 0.8, 0.1);
     edges(mug, C.amber, 0.45);
     g.add(mug);
-
     scene.add(g);
     disc(anchor[0], anchor[2], C.cyan, 4.2, 0.3);
     ring(anchor[0], 0.03, anchor[2], 1.9, C.cyan);
@@ -882,7 +994,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
   const ws = buildWorkstation(A.pent, sceneName === "edge" ? 0.5 : 0.42);
 
-  /* public records / registry vault */
   let rec = null,
     recBaseY = 0;
   const recPos = A.rec || A.registry;
@@ -923,7 +1034,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     recBaseY = recPos[1];
   }
 
-  /* firewall pane (edge, tower, ftp) */
   let paneMat = null;
   const paneBase = new THREE.Color(C.raise),
     gateColor = new THREE.Color(C.mint);
@@ -975,6 +1085,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     bannerNode = null,
     fileNodes = [],
     markerNode = null;
+  let sessionLine = null,
+    shareNodes = [],
+    shareLinks = [],
+    authNode = null,
+    signNode = null,
+    domainNode = null;
 
   function serverTower(pos, color) {
     const g = new THREE.Group();
@@ -1009,8 +1125,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ring(pos[0], 0.03, pos[2], 1.3, color);
     return { group: g, edge: e, mat, leds };
   }
-
-  /* persistent channel wire between two anchors */
   function channel(a, b, lift, color) {
     const N = 28,
       arr = new Float32Array(N * 3);
@@ -1154,7 +1268,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(shellLine);
   } else if (sceneName === "domain") {
     nodes.ns = serverTower(A.ns, C.mint);
-
     const rmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -1179,7 +1292,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       baseY: A.resolver[1],
     };
     nodes.resolver = resolverNode;
-
     ctStack = new THREE.Group();
     ctStack.position.set(...A.ctlog);
     for (let i = 0; i < 5; i++) {
@@ -1201,7 +1313,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
     scene.add(ctStack);
     disc(A.ctlog[0], A.ctlog[2], C.ice, 2.8, 0.22);
-
     const zpts = [
       [1.2, 2.4],
       [7.6, 2.4],
@@ -1221,7 +1332,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     zline.computeLineDistances();
     scene.add(zline);
-
     const rootMat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.35,
@@ -1250,7 +1360,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       ring: rootRing,
     };
     nodes.root = rootNode;
-
     LEAVES.forEach((L) => {
       const p = A[L.id];
       const mat = new THREE.MeshStandardMaterial({
@@ -1306,7 +1415,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     });
   } else if (sceneName === "cloud") {
     nodes.site = serverTower(A.site, C.mint);
-
     const dmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -1321,17 +1429,10 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     dOct.position.set(...A.dns);
     const de = edges(dOct, C.cyan, 0.8);
     scene.add(dOct);
-    const dring = ring(A.dns[0], 0.04, A.dns[2], 1.0, C.cyan);
+    ring(A.dns[0], 0.04, A.dns[2], 1.0, C.cyan);
     disc(A.dns[0], A.dns[2], C.cyan, 2.4, 0.22);
-    resolverNode = {
-      mesh: dOct,
-      edge: de,
-      ring: dring,
-      mat: dmat,
-      baseY: A.dns[1],
-    };
+    resolverNode = { mesh: dOct, edge: de, mat: dmat, baseY: A.dns[1] };
     nodes.dns = resolverNode;
-
     const bgeo = new THREE.BoxGeometry(7.6, 6.0, 3.8);
     const bmesh = new THREE.Mesh(
       bgeo,
@@ -1363,7 +1464,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     cloudFloor.rotation.x = -Math.PI / 2;
     cloudFloor.position.set(5.4, 0.03, 0.1);
     scene.add(cloudFloor);
-
     [
       ["assets", C.mint],
       ["backup", C.amber],
@@ -1420,7 +1520,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       assetNodes.push(node);
       nodes[id] = node;
     });
-
     const ap = A.app;
     const appGroup = new THREE.Group();
     appGroup.position.set(ap[0], ap[1], ap[2]);
@@ -1462,7 +1561,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     assetNodes.push(appNode);
     nodes.app = appNode;
-
     const op = A.orphan;
     const orMat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -1508,8 +1606,10 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   } else if (sceneName === "staff") {
     const jobsGroup = new THREE.Group();
     jobsGroup.position.set(...A.jobs);
-    const jm = blueprint();
-    const board = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 0.12), jm);
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(2.0, 1.3, 0.12),
+      blueprint(),
+    );
     edges(board, C.amber, 0.7);
     jobsGroup.add(board);
     [-0.34, 0, 0.34].forEach((y, i) => {
@@ -1529,11 +1629,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(jobsGroup);
     disc(A.jobs[0], A.jobs[2], C.amber, 2.8, 0.22);
     sourceNodes.push({ mesh: jobsGroup, baseY: A.jobs[1] });
-
     const forgeGroup = new THREE.Group();
     forgeGroup.position.set(...A.forge);
-    const fm = blueprint();
-    const repo = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), fm);
+    const repo = new THREE.Mesh(
+      new THREE.BoxGeometry(1.3, 1.3, 1.3),
+      blueprint(),
+    );
     edges(repo, C.violet, 0.75);
     forgeGroup.add(repo);
     for (let i = 0; i < 4; i++) {
@@ -1549,7 +1650,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(forgeGroup);
     disc(A.forge[0], A.forge[2], C.violet, 2.8, 0.22);
     sourceNodes.push({ mesh: forgeGroup, baseY: A.forge[1] });
-
     const im = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -1568,7 +1668,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     disc(A.index[0], A.index[2], C.cyan, 2.4, 0.22);
     resolverNode = { mesh: iOct, edge: ie, mat: im, baseY: A.index[1] };
     nodes.index = resolverNode;
-
     const ggeo = new THREE.BoxGeometry(7.4, 5.6, 3.2);
     const gmesh = new THREE.Mesh(
       ggeo,
@@ -1588,7 +1687,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     graphBoundary.computeLineDistances();
     gmesh.add(graphBoundary);
     scene.add(gmesh);
-
     PEOPLE.forEach((P) => {
       const p = A[P.id];
       const mat = new THREE.MeshStandardMaterial({
@@ -1623,7 +1721,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       glow.position.set(p[0], p[1] + 0.7, p[2]);
       const r = ring(p[0], p[1] + 0.06, p[2], 0.72, P.color);
       disc(p[0], p[2], P.color, 2.2, 0.18);
-
       let line = null;
       if (P.id !== "lead") {
         const a = A.lead,
@@ -1670,68 +1767,23 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       personNodes.push(node);
       nodes[P.id] = node;
     });
-
-    const ptex = (() => {
-      const cv = document.createElement("canvas");
-      cv.width = 512;
-      cv.height = 128;
-      const g = cv.getContext("2d");
+    patternNode = textPlate(2.6, 0.66, A.pattern, C.orange, (g, w, h) => {
       g.fillStyle = "#061420";
-      g.fillRect(0, 0, 512, 128);
+      g.fillRect(0, 0, w, h);
       g.strokeStyle = "#FF8A3D";
       g.lineWidth = 3;
-      g.strokeRect(4, 4, 504, 120);
+      g.strokeRect(4, 4, w - 8, h - 8);
       g.font = "600 34px monospace";
       g.fillStyle = "#FF8A3D";
-      g.fillText("f.last@acme-corp.example", 22, 58);
+      g.fillText("f.last@acme-corp.example", 22, h * 0.46);
       g.font = "20px monospace";
       g.fillStyle = "#8FA9C4";
-      g.fillText("inferred · unverified", 22, 96);
-      return new THREE.CanvasTexture(cv);
-    })();
-    const pp = A.pattern;
-    const pmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.3,
-      emissive: C.orange,
-      emissiveIntensity: 0.05,
-      transparent: true,
-      opacity: 0.07,
+      g.fillText("inferred · unverified", 22, h * 0.78);
     });
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.66, 0.12), pmat);
-    plate.position.set(pp[0], pp[1], pp[2]);
-    const pe = edges(plate, C.orange, 0.18);
-    const pface = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.44, 0.56),
-      new THREE.MeshBasicMaterial({
-        map: ptex,
-        transparent: true,
-        opacity: 0.1,
-      }),
-    );
-    pface.position.z = 0.07;
-    plate.add(pface);
-    scene.add(plate);
-    const pglow = sprite(C.orange, 2.6, 0.5);
-    pglow.position.set(pp[0], pp[1], pp[2]);
-    const pring = ring(pp[0], 0.05, pp[2], 1.3, C.orange);
-    disc(pp[0], pp[2], C.orange, 3.0, 0.18);
-    patternNode = {
-      mat: pmat,
-      edge: pe.material,
-      face: pface.material,
-      glow: pglow,
-      ring: pring,
-      mesh: plate,
-      at: patternAt ?? 1e9,
-    };
+    patternNode.at = patternAt ?? 1e9;
     nodes.pattern = patternNode;
-  } else {
-    /* ---------- ftp: two channels, one server ---------- */
+  } else if (sceneName === "ftp") {
     nodes.ftp = serverTower(A.ftp, C.mint);
-
-    /* control wire (persistent) and data wire (opens per transfer) */
     ctrlLine = channel(
       [A.pent[0] + 0.8, 1.5, A.pent[2] - 0.3],
       A.ftp,
@@ -1744,8 +1796,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.9,
       C.violet,
     );
-
-    /* passive data port marker on the server */
     const dmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -1762,59 +1812,16 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     const dGlow = sprite(C.violet, 1.8, 0.5);
     dGlow.position.set(...A.data);
     nodes.data = { mat: dmat, edge: dEdge.material, glow: dGlow };
-
-    /* banner plate */
-    const btex = (() => {
-      const cv = document.createElement("canvas");
-      cv.width = 512;
-      cv.height = 112;
-      const g = cv.getContext("2d");
+    bannerNode = textPlate(2.5, 0.58, A.banner, C.mint, (g, w, h) => {
       g.fillStyle = "#061420";
-      g.fillRect(0, 0, 512, 112);
+      g.fillRect(0, 0, w, h);
       g.strokeStyle = "#46F2A6";
       g.lineWidth = 3;
-      g.strokeRect(4, 4, 504, 104);
+      g.strokeRect(4, 4, w - 8, h - 8);
       g.font = "600 34px monospace";
       g.fillStyle = "#46F2A6";
-      g.fillText("220 (vsFTPd 3.0.3)", 22, 68);
-      return new THREE.CanvasTexture(cv);
-    })();
-    const bmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.3,
-      emissive: C.mint,
-      emissiveIntensity: 0.05,
-      transparent: true,
-      opacity: 0.07,
+      g.fillText("220 (vsFTPd 3.0.3)", 22, h * 0.62);
     });
-    const bPlate = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.58, 0.12), bmat);
-    bPlate.position.set(...A.banner);
-    const bEdge = edges(bPlate, C.mint, 0.18);
-    const bFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.34, 0.48),
-      new THREE.MeshBasicMaterial({
-        map: btex,
-        transparent: true,
-        opacity: 0.08,
-      }),
-    );
-    bFace.position.z = 0.07;
-    bPlate.add(bFace);
-    scene.add(bPlate);
-    const bGlow = sprite(C.mint, 2.4, 0.5);
-    bGlow.position.set(...A.banner);
-    ring(A.banner[0], 0.05, A.banner[2], 1.2, C.mint);
-    disc(A.banner[0], A.banner[2], C.mint, 2.8, 0.18);
-    bannerNode = {
-      mat: bmat,
-      edge: bEdge.material,
-      face: bFace.material,
-      glow: bGlow,
-      mesh: bPlate,
-    };
-
-    /* directory: three file plates, plus our own marker plate later */
     const fp = A.files;
     const fGroup = new THREE.Group();
     fGroup.position.set(fp[0], 0, fp[2]);
@@ -1841,7 +1848,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ring(fp[0], 0.05, fp[2], 1.1, C.violet);
     disc(fp[0], fp[2], C.violet, 2.6, 0.18);
     nodes.files = { glow: fGlow, group: fGroup, baseY: fp[1] };
-
     const mm = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.45,
@@ -1858,6 +1864,120 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     const mGlow = sprite(C.orange, 1.9, 0.5);
     mGlow.position.set(fp[0], fp[1] + 0.66, fp[2]);
     markerNode = { mat: mm, edge: mEdge.material, glow: mGlow, mesh: mPlate };
+  } else {
+    /* ---------- smb: session, shares, named pipe, signing ---------- */
+    nodes.smb = serverTower(A.smb, C.blue);
+    sessionLine = channel(
+      [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
+      A.smb,
+      1.1,
+      C.cyan,
+    );
+
+    /* session gate */
+    const amat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: C.cyan,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const aMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.55, 0.13, 10, 32),
+      amat,
+    );
+    aMesh.position.set(...A.auth);
+    aMesh.rotation.y = 0.5;
+    const aEdge = edges(aMesh, C.cyan, 0.2);
+    scene.add(aMesh);
+    const aGlow = sprite(C.cyan, 2.0, 0.5);
+    aGlow.position.set(...A.auth);
+    ring(A.auth[0], 0.05, A.auth[2], 0.95, C.cyan);
+    disc(A.auth[0], A.auth[2], C.cyan, 2.4, 0.2);
+    authNode = { mat: amat, edge: aEdge.material, glow: aGlow, mesh: aMesh };
+
+    /* signing shield */
+    signNode = textPlate(1.9, 0.62, A.sign, C.amber, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#FFC24D";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 30px monospace";
+      g.fillStyle = "#FFC24D";
+      g.fillText("signing: optional", 20, h * 0.6);
+    });
+
+    /* domain plate */
+    domainNode = textPlate(2.4, 0.6, A.domain, C.ice, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#E9F4FF";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 30px monospace";
+      g.fillStyle = "#E9F4FF";
+      g.fillText("ACME · Win Srv 2019", 20, h * 0.6);
+    });
+
+    /* shares: two folders and one pipe */
+    SHARES.forEach((S) => {
+      const p = A[S.id];
+      const mat = new THREE.MeshStandardMaterial({
+        color: C.panel,
+        roughness: 0.45,
+        metalness: 0.3,
+        emissive: S.color,
+        emissiveIntensity: 0.05,
+        transparent: true,
+        opacity: 0.07,
+      });
+      let mesh, edge;
+      if (S.id === "ipc") {
+        mesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.34, 0.34, 1.5, 20, 1, true),
+          mat,
+        );
+        mesh.rotation.z = Math.PI / 2;
+        mesh.position.set(...p);
+        edge = edges(mesh, S.color, 0.18);
+      } else {
+        mesh = new THREE.Group();
+        mesh.position.set(...p);
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.7, 1.05, 0.22),
+          mat,
+        );
+        const tab = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 0.22), mat);
+        tab.position.set(-0.5, 0.62, 0);
+        edge = edges(body, S.color, 0.18);
+        edges(tab, S.color, 0.18);
+        mesh.add(body, tab);
+      }
+      scene.add(mesh);
+      const glow = sprite(S.color, 2.2, 0.5);
+      glow.position.set(...p);
+      const r = ring(p[0], 0.05, p[2], 1.0, S.color);
+      disc(p[0], p[2], S.color, 2.6, 0.18);
+      const link = channel(A.smb, p, 0.5, S.color);
+      shareLinks.push({ id: S.id, ...link });
+      const node = {
+        id: S.id,
+        col: S.color,
+        mat,
+        edge: edge.material,
+        glow,
+        ring: r,
+        mesh,
+        at: shareAt[S.id] ?? 1e9,
+        perm: permAt[S.id] ?? 1e9,
+        baseY: p[1],
+      };
+      shareNodes.push(node);
+      nodes[S.id] = node;
+    });
   }
 
   /* event visuals */
@@ -1920,12 +2040,19 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     return { ev };
   });
 
-  /* HTML labels — measured once, faded by depth, de-collided by real box overlap */
   const nodeLbls = S.labels.map((n) => {
     const el = document.createElement("span");
     el.className =
       "n-label" +
-      (n.leaf || n.asset || n.person || n.reveal || n.channel ? " leaf" : "");
+      (n.leaf ||
+      n.asset ||
+      n.person ||
+      n.reveal ||
+      n.channel ||
+      n.share ||
+      n.smb
+        ? " leaf"
+        : "");
     el.textContent = n.t;
     el.style.borderLeftColor = hex(n.c);
     labelsEl.appendChild(el);
@@ -2018,22 +2145,35 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       const p = clamp01((T - (filesAt ?? 1e9)) / 0.7);
       return p < 0.35 ? 0 : focusId === "files" ? 1 : 0.5 + 0.3 * p;
     }
+    if (n.share) {
+      const p = clamp01((T - (shareAt[n.id] ?? 1e9)) / 0.7);
+      return p < 0.35 ? 0 : focusId === n.id ? 1 : 0.5 + 0.3 * p;
+    }
+    if (n.smb === "auth") {
+      const p = clamp01((T - (sessionAt ?? 1e9)) / 0.7);
+      return p < 0.35 ? 0 : focusId === "auth" ? 1 : 0.6 + 0.3 * p;
+    }
+    if (n.smb === "sign") {
+      const p = clamp01((T - (signAt ?? 1e9)) / 0.7);
+      return p < 0.35 ? 0 : focusId === "sign" ? 1 : 0.6 + 0.3 * p;
+    }
+    if (n.smb === "domain") {
+      const p = clamp01((T - (domainAt ?? 1e9)) / 0.7);
+      return p < 0.35 ? 0 : focusId === "domain" ? 1 : 0.6 + 0.3 * p;
+    }
     if (n.leaf) {
       const p = clamp01((T - (leafAt[n.id] ?? 1e9)) / 0.7);
-      if (p < 0.35) return 0;
-      return focusId === n.id ? 1 : 0.5 + 0.25 * p;
+      return p < 0.35 ? 0 : focusId === n.id ? 1 : 0.5 + 0.25 * p;
     }
     if (n.asset) {
       const p = clamp01((T - (assetAt[n.id] ?? 1e9)) / 0.7);
-      if (p < 0.35) return 0;
-      return focusId === n.id ? 1 : 0.5 + 0.3 * p;
+      return p < 0.35 ? 0 : focusId === n.id ? 1 : 0.5 + 0.3 * p;
     }
     if (n.person) {
       const at =
         n.person === "pattern" ? (patternAt ?? 1e9) : (personAt[n.id] ?? 1e9);
       const p = clamp01((T - at) / 0.7);
-      if (p < 0.35) return 0;
-      return focusId === n.id ? 1 : 0.5 + 0.3 * p;
+      return p < 0.35 ? 0 : focusId === n.id ? 1 : 0.5 + 0.3 * p;
     }
     if (n.layer !== undefined) {
       const p = clamp01((T - (revealAt[n.layer] ?? 1e9)) / 0.7);
@@ -2064,7 +2204,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       items.push({ el: n.el, x: p.x, y: p.y, w: n.w || 70, h: n.h || 18 });
     }
     for (const it of packetItems) items.push(it);
-
     items.sort((a, b) => a.y - b.y);
     const placed = [];
     for (const it of items) {
@@ -2146,7 +2285,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     rootNode.glow.material.opacity = (0.45 * rp + rf * 0.3) * glowK;
     rootNode.ring.material.opacity = (0.2 + 0.4 * rp) * glowK;
     if (drift) rootNode.mesh.rotation.y += 0.0035;
-
     leafNodes.forEach((n) => {
       const p = clamp01((T - n.at) / 0.7);
       const f = focusId === n.L.id ? 0.35 : 0;
@@ -2174,7 +2312,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     const cp = cloudAt === null ? 1 : clamp01((T - cloudAt) / 1);
     cloudBoundary.material.opacity = (0.06 + 0.22 * cp) * glowK;
     cloudFloor.material.opacity = (0.08 + 0.16 * cp) * (xray ? 0.4 : 1);
-
     assetNodes.forEach((n) => {
       const p = clamp01((T - n.at) / 0.7);
       const f = focusId === n.id ? 0.35 : 0;
@@ -2211,7 +2348,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   function updateStaff(T, time, drift) {
     const gp = graphAt === null ? 1 : clamp01((T - graphAt) / 1);
     graphBoundary.material.opacity = (0.06 + 0.2 * gp) * glowK;
-
     personNodes.forEach((n) => {
       const p = clamp01((T - n.at) / 0.7);
       const f = focusId === n.id ? 0.35 : 0;
@@ -2233,7 +2369,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       }
       if (drift) n.mesh.position.y = Math.sin(time * 0.9 + n.baseY) * 0.05;
     });
-
     const pp = clamp01((T - patternNode.at) / 0.8);
     const pf = focusId === "pattern" ? 0.35 : 0;
     patternNode.mat.opacity = (0.07 + 0.85 * pp) * (xray ? 0.3 : 1);
@@ -2242,8 +2377,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     patternNode.face.opacity = 0.08 + 0.92 * pp;
     patternNode.glow.visible = pp > 0.02;
     patternNode.glow.material.opacity = (0.4 * pp + pf * 0.35) * glowK;
-    patternNode.ring.material.opacity = (0.12 + 0.4 * pp) * glowK;
-
     if (drift) {
       sourceNodes.forEach((s, i) => {
         s.mesh.position.y = s.baseY + Math.sin(time * 0.8 + i) * 0.1;
@@ -2255,7 +2388,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateFtp(T, time, drift) {
-    /* control channel: opens once and stays */
     const cp = controlAt === null ? 1 : clamp01((T - controlAt) / 0.8);
     ctrlLine.line.material.opacity = (0.06 + 0.48 * cp) * glowK;
     ctrlLine.line.geometry.setDrawRange(
@@ -2264,8 +2396,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     if (drift)
       ctrlLine.line.material.dashSize = 0.26 + Math.sin(time * 1.6) * 0.03;
-
-    /* data channel: only alive inside transfer windows */
     const de = dataEnv(T);
     dataLine.line.material.opacity = (0.04 + 0.6 * de) * glowK;
     dataLine.line.geometry.setDrawRange(0, de > 0.02 ? dataLine.N : 2);
@@ -2274,8 +2404,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     nodes.data.edge.opacity = 0.18 + 0.6 * de;
     nodes.data.glow.visible = de > 0.05;
     nodes.data.glow.material.opacity = 0.5 * de * glowK;
-
-    /* banner */
     const bp = clamp01((T - (bannerAt ?? 1e9)) / 0.7);
     const bf = focusId === "banner" ? 0.3 : 0;
     bannerNode.mat.opacity = (0.07 + 0.85 * bp) * (xray ? 0.3 : 1);
@@ -2284,8 +2412,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     bannerNode.face.opacity = 0.08 + 0.92 * bp;
     bannerNode.glow.visible = bp > 0.02;
     bannerNode.glow.material.opacity = (0.4 * bp + bf * 0.3) * glowK;
-
-    /* directory entries */
     const fp = clamp01((T - (filesAt ?? 1e9)) / 0.8);
     const ff = focusId === "files" ? 0.3 : 0;
     fileNodes.forEach((f, i) => {
@@ -2297,8 +2423,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     nodes.files.glow.visible = fp > 0.02;
     nodes.files.glow.material.opacity = (0.4 * fp + ff * 0.3) * glowK;
     if (drift) nodes.files.group.rotation.y = Math.sin(time * 0.5) * 0.1;
-
-    /* our marker upload */
     const mp = clamp01((T - (markerAt ?? 1e9)) / 0.7);
     markerNode.mat.opacity = (0.05 + 0.85 * mp) * (xray ? 0.3 : 1);
     markerNode.mat.emissiveIntensity = (0.04 + 0.55 * mp) * glowK;
@@ -2308,6 +2432,70 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       (0.45 * mp +
         (drift ? (Math.sin(time * 2.4) * 0.5 + 0.5) * 0.15 * mp : 0)) *
       glowK;
+  }
+
+  function updateSmb(T, time, drift) {
+    const sp = sessionAt === null ? 1 : clamp01((T - sessionAt) / 0.8);
+    sessionLine.line.material.opacity = (0.05 + 0.5 * sp) * glowK;
+    sessionLine.line.geometry.setDrawRange(
+      0,
+      Math.max(2, Math.round(2 + (sessionLine.N - 2) * sp)),
+    );
+    if (drift)
+      sessionLine.line.material.dashSize = 0.26 + Math.sin(time * 1.5) * 0.03;
+
+    const af = focusId === "auth" ? 0.35 : 0;
+    authNode.mat.opacity = (0.08 + 0.8 * sp) * (xray ? 0.3 : 1);
+    authNode.mat.emissiveIntensity = (0.06 + 0.5 * sp + af) * glowK;
+    authNode.edge.opacity = 0.2 + 0.6 * sp + af * 0.4;
+    authNode.glow.visible = sp > 0.02;
+    authNode.glow.material.opacity = (0.4 * sp + af * 0.3) * glowK;
+    if (drift) authNode.mesh.rotation.z += 0.004;
+
+    shareNodes.forEach((n) => {
+      const p = clamp01((T - n.at) / 0.7);
+      const perm = clamp01((T - n.perm) / 0.6);
+      const f = focusId === n.id ? 0.35 : 0;
+      n.mat.opacity = (0.07 + 0.85 * p) * (xray ? 0.3 : 1);
+      n.mat.emissiveIntensity = (0.05 + 0.35 * p + 0.25 * perm + f) * glowK;
+      n.edge.opacity = 0.18 + 0.5 * p + 0.2 * perm + f * 0.4;
+      n.glow.visible = p > 0.02;
+      n.glow.material.opacity = (0.35 * p + 0.2 * perm + f * 0.3) * glowK;
+      n.ring.material.opacity = (0.1 + 0.35 * p + f * 0.3) * glowK;
+      if (drift)
+        n.mesh.position.y = n.baseY + Math.sin(time * 0.9 + n.baseY) * 0.06;
+    });
+    shareLinks.forEach((l) => {
+      const n = shareNodes.find((s) => s.id === l.id);
+      const p = clamp01((T - n.at) / 0.8);
+      l.line.material.opacity = (0.04 + 0.4 * p) * glowK;
+      l.line.geometry.setDrawRange(
+        0,
+        Math.max(2, Math.round(2 + (l.N - 2) * p)),
+      );
+    });
+
+    const paint = (node, at, id) => {
+      const p = clamp01((T - (at ?? 1e9)) / 0.7);
+      const f = focusId === id ? 0.35 : 0;
+      node.mat.opacity = (0.07 + 0.85 * p) * (xray ? 0.3 : 1);
+      node.mat.emissiveIntensity = (0.05 + 0.4 * p + f) * glowK;
+      node.edge.opacity = 0.18 + 0.6 * p + f * 0.4;
+      node.face.opacity = 0.08 + 0.92 * p;
+      node.glow.visible = p > 0.02;
+      node.glow.material.opacity = (0.4 * p + f * 0.3) * glowK;
+      return p;
+    };
+    const signP = paint(signNode, signAt, "sign");
+    paint(domainNode, domainAt, "domain");
+    /* optional signing keeps a slow amber warning pulse once known */
+    if (signP > 0.9 && drift)
+      signNode.glow.material.opacity +=
+        (Math.sin(time * 2.2) * 0.5 + 0.5) * 0.18 * glowK;
+    /* RPC pipe shimmer after enumeration */
+    const rp = rpcAt === null ? 0 : clamp01((T - rpcAt) / 1);
+    const ipc = shareNodes.find((n) => n.id === "ipc");
+    if (ipc && rp > 0 && drift) ipc.mesh.rotation.x += 0.004;
   }
 
   const pktLabels = [];
@@ -2331,7 +2519,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sceneName === "cloud") updateCloud(T, time, drift);
     if (sceneName === "staff") updateStaff(T, time, drift);
     if (sceneName === "ftp") updateFtp(T, time, drift);
-    ["web", "ns", "site", "ftp"].forEach((k) => {
+    if (sceneName === "smb") updateSmb(T, time, drift);
+    ["web", "ns", "site", "ftp", "smb"].forEach((k) => {
       if (nodes[k]?.leds)
         nodes[k].leds.forEach((l) => {
           l.material.emissiveIntensity =
@@ -2538,8 +2727,12 @@ function build2D(mount, labelsEl, events, opts) {
   const controlAt = opts.controlAt ?? 0,
     dataWindows = opts.dataWindows || [];
   const bannerAt = opts.bannerAt ?? 1e9,
-    filesAt = opts.filesAt ?? 1e9,
-    markerAt = opts.markerAt ?? 1e9;
+    filesAt = opts.filesAt ?? 1e9;
+  const sessionAt = opts.sessionAt ?? 0,
+    shareAt = opts.shareAt || {},
+    permAt = opts.permAt || {};
+  const signAt = opts.signAt ?? 1e9,
+    domainAt = opts.domainAt ?? 1e9;
   const dataEnv = (T) => {
     let e = 0;
     for (const [a, b] of dataWindows) {
@@ -2636,8 +2829,40 @@ function build2D(mount, labelsEl, events, opts) {
 
   let regionRect = null,
     ctrlPath = null,
-    dataPath = null;
-  if (sceneName === "ftp") {
+    dataPath = null,
+    sessionPath = null;
+  if (sceneName === "smb") {
+    box("pent", 110, 410, 130, 80, "PENTESTER", C.cyan);
+    pentKeys(110, 410);
+    box("fw", 330, 410, 32, 140, "FIREWALL", C.amber);
+    box("auth", 450, 300, 140, 54, "SESSION", C.cyan);
+    box("sign", 450, 470, 190, 54, "signing: optional", C.amber);
+    box("smb", 700, 410, 140, 110, "SMB · 445", C.blue);
+    box("public", 560, 180, 150, 70, "PUBLIC", C.mint);
+    box("finance", 740, 180, 150, 70, "FINANCE", C.red);
+    box("ipc", 910, 180, 130, 70, "IPC$", C.violet);
+    box("domain", 740, 70, 250, 50, "ACME · Win Srv 2019", C.ice);
+    sessionPath = el("path", {
+      d: "M 175 395 Q 440 340 630 400",
+      fill: "none",
+      stroke: hex(C.cyan),
+      "stroke-opacity": 0,
+      "stroke-width": 2,
+      "stroke-dasharray": "9 6",
+    });
+    ["public", "finance", "ipc"].forEach((id) =>
+      el("line", {
+        x1: 700,
+        y1: 355,
+        x2: P[id][0],
+        y2: P[id][1] + 35,
+        stroke: "#4E86C8",
+        "stroke-opacity": 0.1,
+        "stroke-width": 1.4,
+        class: "slink-" + id,
+      }),
+    );
+  } else if (sceneName === "ftp") {
     box("pent", 120, 400, 130, 80, "PENTESTER", C.cyan);
     pentKeys(120, 400);
     box("fw", 420, 400, 34, 150, "FIREWALL", C.amber);
@@ -2661,8 +2886,6 @@ function build2D(mount, labelsEl, events, opts) {
       "stroke-width": 2,
       "stroke-dasharray": "9 6",
     });
-    P.ctrl = [185, 385];
-    P.datach = [185, 370];
   } else if (sceneName === "staff") {
     regionRect = el("rect", {
       x: 430,
@@ -2864,6 +3087,7 @@ function build2D(mount, labelsEl, events, opts) {
     dustK = 0.7,
     xray = false;
   const fade = (id, p) => {
+    if (!nodes[id]) return;
     nodes[id].r.setAttribute(
       "fill-opacity",
       (0.08 + 0.7 * p) * (xray ? 0.3 : 1),
@@ -2936,6 +3160,25 @@ function build2D(mount, labelsEl, events, opts) {
       fade("files", clamp01((T - filesAt) / 0.8));
       fade("data", de);
       nodes.data.t.setAttribute("opacity", labelsOn && de > 0.15 ? 0.9 : 0);
+    }
+    if (sceneName === "smb") {
+      const sp = clamp01((T - sessionAt) / 0.8);
+      sessionPath.setAttribute("stroke-opacity", (0.05 + 0.5 * sp) * glowK);
+      fade("auth", sp);
+      fade("sign", clamp01((T - signAt) / 0.7));
+      fade("domain", clamp01((T - domainAt) / 0.7));
+      ["public", "finance", "ipc"].forEach((id) => {
+        const p = clamp01((T - (shareAt[id] ?? 1e9)) / 0.7);
+        const perm = clamp01((T - (permAt[id] ?? 1e9)) / 0.6);
+        fade(id, p);
+        nodes[id].r.setAttribute(
+          "stroke-opacity",
+          0.18 + 0.5 * p + 0.25 * perm,
+        );
+        svg
+          .querySelector(".slink-" + id)
+          ?.setAttribute("stroke-opacity", 0.04 + 0.4 * p);
+      });
     }
     for (const v of visuals) {
       const ev = v.ev;
