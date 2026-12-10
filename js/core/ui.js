@@ -55,7 +55,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 53 = DNS, 445 = SMB, 2049 = NFS.",
+    "A numbered door where a service listens. 25 = SMTP, 53 = DNS, 445 = SMB.",
   ],
   firewall: [
     "Firewall",
@@ -80,7 +80,7 @@ const GLOSSARY = {
   cleartext: ["Cleartext", "Unencrypted. Readable by anyone on the path."],
   tls: [
     "TLS — Transport Layer Security",
-    "The encryption layer behind HTTPS, FTPS and SMTPS.",
+    "The encryption layer behind HTTPS, FTPS and STARTTLS.",
   ],
 
   /* --- DNS --- */
@@ -94,7 +94,7 @@ const GLOSSARY = {
   ],
   authoritative: [
     "Authoritative server",
-    "The name server that actually holds a zone\u2019s records. The source of truth.",
+    "The name server that actually holds a zone\u2019s records.",
   ],
   ns: [
     "NS — Name Server record",
@@ -112,14 +112,7 @@ const GLOSSARY = {
     "SOA — Start of Authority",
     "The zone\u2019s header: primary server, contact, serial and timers.",
   ],
-  arec: [
-    "A — Address record",
-    "Name → IPv4 address. The most basic DNS answer.",
-  ],
-  aaaa: [
-    "AAAA — IPv6 Address record",
-    "Name → IPv6 address. Same idea, longer address.",
-  ],
+  arec: ["A — Address record", "Name → IPv4 address."],
   mx: [
     "MX — Mail Exchanger record",
     "Name → mail server, with a priority number. Lower wins.",
@@ -136,31 +129,15 @@ const GLOSSARY = {
     "SRV — Service record",
     "Names the host and port of a service. Often reveals Active Directory.",
   ],
-  ptr: ["PTR — Pointer record", "Reverse lookup: address → name."],
-  spf: [
-    "SPF — Sender Policy Framework",
-    "A TXT list of servers allowed to send mail as this domain.",
-  ],
-  dmarc: [
-    "DMARC — Domain-based Message Authentication, Reporting and Conformance",
-    "A TXT policy at _dmarc.<domain>. p=none means nobody enforces spoofing.",
-  ],
   axfr: [
     "AXFR — Full Zone Transfer",
     "Copies every record in a zone. Must be restricted to secondary servers.",
-  ],
-  ixfr: [
-    "IXFR — Incremental Zone Transfer",
-    "Copies only what changed since a serial number.",
   ],
   ct: [
     "CT — Certificate Transparency",
     "Public logs of every TLS certificate issued. A free subdomain list.",
   ],
-  ttl: [
-    "TTL — Time To Live",
-    "How long an answer may be cached. A low TTL on a cached answer means someone just asked.",
-  ],
+  ttl: ["TTL — Time To Live", "How long an answer may be cached."],
   subdomain: [
     "Subdomain",
     "A branch of a domain, like dev.acme-corp.example. Often less guarded.",
@@ -179,19 +156,19 @@ const GLOSSARY = {
   ],
   versionbind: [
     "version.bind",
-    "A CHAOS-class TXT name that many servers answer with their software version.",
+    "A CHAOS-class TXT name many servers answer with their software version.",
   ],
   nsid: [
     "NSID — Name Server Identifier",
-    "An optional identifier a server returns. Sometimes leaks a hostname or node name.",
+    "An optional identifier a server returns. Sometimes leaks a node name.",
   ],
   recursion: [
     "Recursion",
-    "A server resolving names outside its own zones on your behalf. Open recursion is a risk.",
+    "A server resolving names outside its own zones on your behalf.",
   ],
   openresolver: [
     "Open resolver",
-    "A DNS server that recurses for anyone. It can be abused to amplify traffic at victims.",
+    "A DNS server that recurses for anyone. It can be abused to amplify traffic.",
   ],
   amplification: [
     "Amplification attack",
@@ -215,21 +192,136 @@ const GLOSSARY = {
   ],
   cachesnoop: [
     "Cache snooping",
-    "Querying with +norecurse to see what a server already has cached — and how fresh it is.",
+    "Querying with +norecurse to see what a server already has cached.",
   ],
   norecurse: [
     "+norecurse",
-    "Tells the server: answer only from your own data or cache. Do not go ask anyone.",
+    "Answer only from your own data or cache. Do not go ask anyone.",
   ],
   brute: [
     "Brute-force subdomain search",
     "Trying a wordlist of names. Effective, and very loud in their logs.",
   ],
-  dnsrecon: [
-    "dnsrecon",
-    "A DNS enumeration tool: standard lookups, zone transfers and wordlist brute force.",
+
+  /* --- mail (SMTP) --- */
+  smtp: [
+    "SMTP — Simple Mail Transfer Protocol",
+    "How mail servers hand messages to each other. Port 25.",
   ],
-  ldnswalk: ["ldns-walk", "Walks a DNSSEC zone by following its NSEC chain."],
+  esmtp: [
+    "ESMTP — Extended SMTP",
+    "Modern SMTP. EHLO instead of HELO, and the server lists the extensions it supports.",
+  ],
+  mta: [
+    "MTA — Mail Transfer Agent",
+    "The server that moves mail between domains. Postfix, Exim, Exchange.",
+  ],
+  mua: [
+    "MUA — Mail User Agent",
+    "Your mail client. It submits to a server rather than delivering directly.",
+  ],
+  submission: [
+    "Submission (port 587)",
+    "The authenticated door for clients sending mail. TLS and login are required here.",
+  ],
+  smtps: [
+    "SMTPS (port 465)",
+    "Implicit TLS: encryption starts before any SMTP greeting.",
+  ],
+  starttls: [
+    "STARTTLS",
+    "An SMTP command that upgrades a plain connection to TLS. Optional unless enforced.",
+  ],
+  ehlo: [
+    "EHLO — Extended HELO",
+    "Your greeting. The reply lists every extension the server supports.",
+  ],
+  helo: [
+    "HELO",
+    "The original SMTP greeting. Still accepted, but it hides the extension list.",
+  ],
+  vrfy: [
+    "VRFY — Verify",
+    "Asks whether a mailbox exists. Most modern servers disable it.",
+  ],
+  expn: [
+    "EXPN — Expand",
+    "Asks for the members of a mailing list. Usually disabled too.",
+  ],
+  rcpt: [
+    "RCPT TO",
+    "Names a recipient. The accept/reject answer is the reliable user-enumeration signal.",
+  ],
+  mailfrom: [
+    "MAIL FROM",
+    "Sets the envelope sender — the return path, not the address the reader sees.",
+  ],
+  envelope: [
+    "Envelope",
+    "The MAIL FROM / RCPT TO pair the server actually routes on.",
+  ],
+  header: [
+    "Header",
+    "The From:, To: and Subject: lines inside the message. They can say anything.",
+  ],
+  openrelay: [
+    "Open relay",
+    "A mail server that forwards mail for anyone to anywhere. Spammers love it.",
+  ],
+  authplain: [
+    "AUTH PLAIN / LOGIN",
+    "Login mechanisms that send credentials in a reversible encoding. Safe only inside TLS.",
+  ],
+  pipelining: [
+    "PIPELINING",
+    "Lets a client send several commands before reading the replies. Faster, and louder.",
+  ],
+  swaks: [
+    "swaks — Swiss Army Knife for SMTP",
+    "A scriptable SMTP client. --quit-after stops the conversation at a chosen stage.",
+  ],
+  smtpuserenum: [
+    "smtp-user-enum",
+    "Tries VRFY, EXPN or RCPT against a wordlist of names.",
+  ],
+  code220: [
+    "220",
+    "Service ready. The banner arrives with it, and again after STARTTLS.",
+  ],
+  code221: ["221", "Closing the connection. Sent after QUIT."],
+  code250: ["250", 'Requested action completed. "Yes" in most SMTP answers.'],
+  code252: [
+    "252",
+    "Cannot verify the user, but will accept the message. A soft yes.",
+  ],
+  code354: [
+    "354",
+    "Start mail input. The server is ready for the message body — we never send one.",
+  ],
+  code502: [
+    "502",
+    "Command not implemented. VRFY and EXPN are usually switched off this way.",
+  ],
+  code550: [
+    "550",
+    'Mailbox unavailable. "User unknown" here means that address does not exist.',
+  ],
+  code554: [
+    "554",
+    'Transaction failed. "Relay access denied" is a working control.',
+  ],
+  dkim: [
+    "DKIM — DomainKeys Identified Mail",
+    "A signature over the message that proves the domain authorised it.",
+  ],
+  spf: [
+    "SPF — Sender Policy Framework",
+    "A TXT list of servers allowed to send mail as this domain.",
+  ],
+  dmarc: [
+    "DMARC — Domain-based Message Authentication, Reporting and Conformance",
+    "A TXT policy at _dmarc.<domain>. p=none means nobody enforces spoofing.",
+  ],
 
   /* --- cloud & people --- */
   s3: [
@@ -257,7 +349,7 @@ const GLOSSARY = {
   dangling: ["Dangling record", "DNS pointing at something deprovisioned."],
   takeover: [
     "Subdomain takeover",
-    "A name points at a cloud resource nobody owns. Someone else can claim it.",
+    "A name points at a cloud resource nobody owns.",
   ],
   harvester: [
     "theHarvester",
@@ -313,10 +405,7 @@ const GLOSSARY = {
     "vsFTPd — very secure FTP daemon",
     "A common Linux FTP server. 2.3.4 shipped with a backdoor; 3.0.3 did not.",
   ],
-  stor: [
-    "STOR — Store",
-    "The FTP command that uploads a file. Anonymous STOR means anyone can write.",
-  ],
+  stor: ["STOR — Store", "The FTP command that uploads a file."],
   retr: [
     "RETR — Retrieve",
     "The FTP command that downloads a file. That needs its own authorization.",
@@ -326,10 +415,7 @@ const GLOSSARY = {
     "SMB — Server Message Block",
     "Windows file and printer sharing on port 445.",
   ],
-  share: [
-    "Share",
-    "A named folder offered over the network, like Public or Finance.",
-  ],
+  share: ["Share", "A named folder offered over the network."],
   nullsession: [
     "Null session",
     "A session opened with an empty username and password. Should be refused.",
@@ -339,7 +425,6 @@ const GLOSSARY = {
     "Holds named pipes, not files. It is the door to RPC.",
   ],
   namedpipe: ["Named pipe", "An inter-process channel exposed through IPC$."],
-  dialect: ["Dialect", "The SMB version negotiated at connect time."],
   signing: [
     "SMB signing",
     'A signature on each message. "Enabled" is optional; "required" is enforced.',
@@ -357,10 +442,6 @@ const GLOSSARY = {
     "rpcclient",
     "Talks to SMB named pipes to enumerate users, groups and policy.",
   ],
-  treeconnect: [
-    "TREE_CONNECT",
-    "The SMB request that attaches you to one specific share.",
-  ],
   nfs: [
     "NFS — Network File System",
     "Lets a Unix machine use a remote folder as if it were local. Port 2049.",
@@ -373,17 +454,13 @@ const GLOSSARY = {
     "rpcbind / portmapper",
     "The switchboard on port 111 that tells you which port each RPC program uses.",
   ],
-  mountd: [
-    "mountd — mount daemon",
-    "The RPC program that checks whether you may mount an export.",
-  ],
   export: [
     "Export",
-    "A folder the NFS server offers, plus the list of hosts allowed to mount it.",
+    "A folder the NFS server offers, plus the hosts allowed to mount it.",
   ],
   authsys: [
     "AUTH_SYS (formerly AUTH_UNIX)",
-    'NFS\u2019s default "authentication": the client states its UID and GID. The server believes it.',
+    "The client states its UID and GID. The server believes it.",
   ],
   uid: ["UID — User Identifier", "The number Unix uses for a user."],
   rootsquash: [
@@ -392,19 +469,15 @@ const GLOSSARY = {
   ],
   norootsquash: [
     "no_root_squash",
-    "Lets a connecting root stay root on the share. A classic privilege-escalation path.",
-  ],
-  krb5: [
-    "sec=krb5 — Kerberos 5",
-    "NFSv4 mode that actually authenticates users instead of trusting numbers.",
+    "Lets a connecting root stay root on the share.",
   ],
   nfsv4: [
     "NFSv4",
-    "Newer NFS: one port (2049), real authentication options, and user-name mapping.",
+    "Newer NFS: one port, real authentication options, user-name mapping.",
   ],
   readonly: [
     "Read-only mount (-o ro)",
-    "Attaches the share so nothing can be written. Always right for enumeration.",
+    "Attaches the share so nothing can be written.",
   ],
 
   /* --- directory & tooling --- */
@@ -437,10 +510,7 @@ const GLOSSARY = {
     "EOL — End Of Life",
     "Software the maker stopped patching. Known holes stay open forever.",
   ],
-  leastpriv: [
-    "Least privilege",
-    "Give each account only what it needs. One lazy rule breaks it.",
-  ],
+  leastpriv: ["Least privilege", "Give each account only what it needs."],
   foothold: ["Foothold", "Your first working access inside a target."],
   cron: [
     "cron",
