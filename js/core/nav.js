@@ -31,7 +31,7 @@ const NAV = [
     icon: "i-server",
     items: [
       { label: "FTP", href: "pages/ftp.html" },
-      { label: "SMB" },
+      { label: "SMB", href: "pages/smb.html" },
       { label: "NFS" },
       { label: "DNS" },
       { label: "SMTP" },
