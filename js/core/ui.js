@@ -47,15 +47,15 @@ const GLOSSARY = {
   ip: ["IP — Internet Protocol", "The address a packet is sent to."],
   tcp: [
     "TCP — Transmission Control Protocol",
-    "A connection-based transport. It confirms delivery.",
+    "A connection-based transport. It confirms delivery and can stream large answers.",
   ],
   udp: [
     "UDP — User Datagram Protocol",
-    "A fire-and-forget transport. Fast, no confirmation.",
+    "A fire-and-forget transport. One small packet out, one small packet back.",
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 445 = SMB, 2049 = NFS.",
+    "A numbered door where a service listens. 53 = DNS, 445 = SMB, 2049 = NFS.",
   ],
   firewall: [
     "Firewall",
@@ -86,13 +86,20 @@ const GLOSSARY = {
   /* --- DNS --- */
   dns: [
     "DNS — Domain Name System",
-    "The internet\u2019s phone book: it turns names into addresses.",
+    "The internet\u2019s phone book: it turns names into addresses. Port 53.",
   ],
   resolver: [
     "Resolver",
     "The DNS server you ask. It does the walking so you don\u2019t have to.",
   ],
-  ns: ["NS — Name Server", "A server that answers DNS questions for a domain."],
+  authoritative: [
+    "Authoritative server",
+    "The name server that actually holds a zone\u2019s records. The source of truth.",
+  ],
+  ns: [
+    "NS — Name Server record",
+    "Delegates a zone to a server. Tells you where the truth lives.",
+  ],
   registry: [
     "Registry",
     "The official database of who owns a domain. whois reads it.",
@@ -100,6 +107,18 @@ const GLOSSARY = {
   zone: [
     "Zone",
     "The whole file of records for a domain, held on its name servers.",
+  ],
+  soa: [
+    "SOA — Start of Authority",
+    "The zone\u2019s header: primary server, contact, serial and timers.",
+  ],
+  arec: [
+    "A — Address record",
+    "Name → IPv4 address. The most basic DNS answer.",
+  ],
+  aaaa: [
+    "AAAA — IPv6 Address record",
+    "Name → IPv6 address. Same idea, longer address.",
   ],
   mx: [
     "MX — Mail Exchanger record",
@@ -113,6 +132,11 @@ const GLOSSARY = {
     "CNAME — Canonical Name",
     "An alias: this name points at another name, not an IP.",
   ],
+  srv: [
+    "SRV — Service record",
+    "Names the host and port of a service. Often reveals Active Directory.",
+  ],
+  ptr: ["PTR — Pointer record", "Reverse lookup: address → name."],
   spf: [
     "SPF — Sender Policy Framework",
     "A TXT list of servers allowed to send mail as this domain.",
@@ -123,13 +147,20 @@ const GLOSSARY = {
   ],
   axfr: [
     "AXFR — Full Zone Transfer",
-    "Should be refused; if allowed, it dumps every record.",
+    "Copies every record in a zone. Must be restricted to secondary servers.",
+  ],
+  ixfr: [
+    "IXFR — Incremental Zone Transfer",
+    "Copies only what changed since a serial number.",
   ],
   ct: [
     "CT — Certificate Transparency",
     "Public logs of every TLS certificate issued. A free subdomain list.",
   ],
-  ttl: ["TTL — Time To Live", "How long a DNS answer may be cached."],
+  ttl: [
+    "TTL — Time To Live",
+    "How long an answer may be cached. A low TTL on a cached answer means someone just asked.",
+  ],
   subdomain: [
     "Subdomain",
     "A branch of a domain, like dev.acme-corp.example. Often less guarded.",
@@ -142,6 +173,63 @@ const GLOSSARY = {
     "dig — Domain Information Groper",
     "Ask DNS a direct question and print the raw answer.",
   ],
+  chaos: [
+    "CHAOS class",
+    "A legacy DNS query class used for server metadata like version.bind.",
+  ],
+  versionbind: [
+    "version.bind",
+    "A CHAOS-class TXT name that many servers answer with their software version.",
+  ],
+  nsid: [
+    "NSID — Name Server Identifier",
+    "An optional identifier a server returns. Sometimes leaks a hostname or node name.",
+  ],
+  recursion: [
+    "Recursion",
+    "A server resolving names outside its own zones on your behalf. Open recursion is a risk.",
+  ],
+  openresolver: [
+    "Open resolver",
+    "A DNS server that recurses for anyone. It can be abused to amplify traffic at victims.",
+  ],
+  amplification: [
+    "Amplification attack",
+    "A small spoofed query produces a huge reply sent to a victim. Never test this.",
+  ],
+  dnssec: [
+    "DNSSEC — DNS Security Extensions",
+    "Signs records so answers can be verified. It also makes zone names walkable.",
+  ],
+  nsec: [
+    "NSEC — Next Secure record",
+    "Proves a name does not exist by naming the next one. That chain can be walked.",
+  ],
+  nsec3: [
+    "NSEC3",
+    "Hashes the names in that chain, so walking no longer reveals readable hosts.",
+  ],
+  zonewalk: [
+    "Zone walking",
+    "Following NSEC links to list every name in a signed zone.",
+  ],
+  cachesnoop: [
+    "Cache snooping",
+    "Querying with +norecurse to see what a server already has cached — and how fresh it is.",
+  ],
+  norecurse: [
+    "+norecurse",
+    "Tells the server: answer only from your own data or cache. Do not go ask anyone.",
+  ],
+  brute: [
+    "Brute-force subdomain search",
+    "Trying a wordlist of names. Effective, and very loud in their logs.",
+  ],
+  dnsrecon: [
+    "dnsrecon",
+    "A DNS enumeration tool: standard lookups, zone transfers and wordlist brute force.",
+  ],
+  ldnswalk: ["ldns-walk", "Walks a DNSSEC zone by following its NSEC chain."],
 
   /* --- cloud & people --- */
   s3: [
@@ -165,10 +253,6 @@ const GLOSSARY = {
   accessdenied: [
     "Access denied",
     "The resource exists but refuses you. Existence is still information.",
-  ],
-  nosuchbucket: [
-    "NoSuchBucket",
-    "The named resource is gone. A DNS record still pointing here is dangling.",
   ],
   dangling: ["Dangling record", "DNS pointing at something deprovisioned."],
   takeover: [
@@ -225,10 +309,6 @@ const GLOSSARY = {
     "PASV — Passive mode",
     "The server opens a high port and waits; the client connects to it.",
   ],
-  activemode: [
-    "Active mode",
-    "The client listens and the server connects back from port 20.",
-  ],
   vsftpd: [
     "vsFTPd — very secure FTP daemon",
     "A common Linux FTP server. 2.3.4 shipped with a backdoor; 3.0.3 did not.",
@@ -242,14 +322,9 @@ const GLOSSARY = {
     "The FTP command that downloads a file. That needs its own authorization.",
   ],
   anonymous: ["Anonymous login", "A guest door with no real password."],
-
   smb: [
     "SMB — Server Message Block",
     "Windows file and printer sharing on port 445.",
-  ],
-  cifs: [
-    "CIFS — Common Internet File System",
-    "An old SMB dialect name. Modern servers speak SMB 2 and 3.",
   ],
   share: [
     "Share",
@@ -274,10 +349,6 @@ const GLOSSARY = {
     "Forwarding someone else\u2019s authentication onward. Required signing blocks it.",
   ],
   acl: ["ACL — Access Control List", "Who may read, write or deny a resource."],
-  smbclient: [
-    "smbclient",
-    "A command-line SMB client. -L lists shares, -N skips the password.",
-  ],
   smbmap: [
     "smbmap",
     "Lists shares and the permission you actually hold on each.",
@@ -286,24 +357,10 @@ const GLOSSARY = {
     "rpcclient",
     "Talks to SMB named pipes to enumerate users, groups and policy.",
   ],
-  enum4linux: [
-    "enum4linux-ng",
-    "A wrapper that runs many SMB and RPC lookups in one pass.",
-  ],
-  domain: [
-    "Domain",
-    "A Windows administrative boundary. Its name appears in SMB replies.",
-  ],
-  sid: [
-    "SID / RID — Security / Relative Identifier",
-    "Windows IDs. The RID hints at account type: 500 admin, 512 domain admins.",
-  ],
   treeconnect: [
     "TREE_CONNECT",
     "The SMB request that attaches you to one specific share.",
   ],
-
-  /* --- NFS --- */
   nfs: [
     "NFS — Network File System",
     "Lets a Unix machine use a remote folder as if it were local. Port 2049.",
@@ -316,50 +373,19 @@ const GLOSSARY = {
     "rpcbind / portmapper",
     "The switchboard on port 111 that tells you which port each RPC program uses.",
   ],
-  portmapper: [
-    "Portmapper",
-    "Same thing as rpcbind: the directory of RPC programs and their ports.",
-  ],
   mountd: [
     "mountd — mount daemon",
     "The RPC program that checks whether you may mount an export.",
-  ],
-  nlockmgr: [
-    "nlockmgr — Network Lock Manager",
-    "The RPC program that handles file locking over NFS.",
   ],
   export: [
     "Export",
     "A folder the NFS server offers, plus the list of hosts allowed to mount it.",
   ],
-  showmount: [
-    "showmount -e",
-    "Asks the server for its export list and who may mount each one.",
-  ],
-  rpcinfo: [
-    "rpcinfo -p",
-    "Asks the portmapper which RPC programs are running and on which ports.",
-  ],
-  mount: [
-    "Mount",
-    "Attaching a remote folder to a local path so you can browse it.",
-  ],
-  filehandle: [
-    "File handle",
-    "The token the server gives you after a successful mount. It stands in for the folder.",
-  ],
   authsys: [
     "AUTH_SYS (formerly AUTH_UNIX)",
-    'NFS\u2019s default "authentication": the client simply states its UID and GID. The server believes it.',
+    'NFS\u2019s default "authentication": the client states its UID and GID. The server believes it.',
   ],
-  uid: [
-    "UID — User Identifier",
-    "The number Unix uses for a user. NFSv3 trusts the number your client sends.",
-  ],
-  gid: [
-    "GID — Group Identifier",
-    "The number Unix uses for a group. Same trust problem as UID.",
-  ],
+  uid: ["UID — User Identifier", "The number Unix uses for a user."],
   rootsquash: [
     "root_squash",
     "Maps a connecting root (UID 0) to an unprivileged user. The safe default.",
@@ -376,16 +402,24 @@ const GLOSSARY = {
     "NFSv4",
     "Newer NFS: one port (2049), real authentication options, and user-name mapping.",
   ],
-  nolock: [
-    "-o nolock",
-    "Mount option that skips the lock manager. Useful in labs, read-only tests.",
-  ],
   readonly: [
     "Read-only mount (-o ro)",
-    "Attaches the share so nothing can be written. Always the right choice for enumeration.",
+    "Attaches the share so nothing can be written. Always right for enumeration.",
   ],
 
-  /* --- tooling --- */
+  /* --- directory & tooling --- */
+  ad: [
+    "AD — Active Directory",
+    "Windows domain services. Its SRV records advertise domain controllers.",
+  ],
+  dc: [
+    "DC — Domain Controller",
+    "The server that authenticates a Windows domain.",
+  ],
+  ldap: [
+    "LDAP — Lightweight Directory Access Protocol",
+    "The directory query protocol behind Active Directory. Port 389.",
+  ],
   nmap: [
     "nmap — Network Mapper",
     "The classic port scanner: which doors exist, and what answers behind them.",
