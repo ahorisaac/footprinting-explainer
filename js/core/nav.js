@@ -30,7 +30,7 @@ const NAV = [
     label: "Host-Based",
     icon: "i-server",
     items: [
-      { label: "FTP" },
+      { label: "FTP", href: "pages/ftp.html" },
       { label: "SMB" },
       { label: "NFS" },
       { label: "DNS" },
