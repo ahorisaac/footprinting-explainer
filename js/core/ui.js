@@ -58,7 +58,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 1433 = MSSQL, 3306 = MySQL.",
+    "A numbered door where a service listens. 1521 = Oracle TNS, 3306 = MySQL.",
   ],
   firewall: [
     "Firewall",
@@ -246,7 +246,7 @@ const GLOSSARY = {
   ],
   imap: [
     "IMAP — Internet Message Access Protocol",
-    "Reads mail while it stays on the server. Port 1433? No — 143, or 993 with TLS.",
+    "Reads mail while it stays on the server. Port 143, or 993 with TLS.",
   ],
   imaps: ["IMAPS (port 993)", "IMAP inside implicit TLS."],
   pop3: [
@@ -382,10 +382,7 @@ const GLOSSARY = {
     "SQL — Structured Query Language",
     "The language you ask a relational database questions in.",
   ],
-  schema: [
-    "Schema",
-    'A named container of tables. MySQL treats "schema" and "database" as the same thing.',
-  ],
+  schema: ["Schema", "A named container of tables."],
   table: ["Table", "Rows and columns of one kind of record."],
   row: ["Row", "One record. Reading rows is collection, not enumeration."],
   column: [
@@ -402,7 +399,7 @@ const GLOSSARY = {
   ],
   handshake: [
     "Handshake greeting",
-    "The first packet MySQL sends: version and a random salt.",
+    "The first packet the server sends: version and a random salt.",
   ],
   salt: [
     "Salt",
@@ -468,85 +465,61 @@ const GLOSSARY = {
     "T-SQL — Transact-SQL",
     "Microsoft\u2019s dialect of SQL, with stored procedures and system views.",
   ],
-  tds: [
-    "TDS — Tabular Data Stream",
-    "The wire protocol SQL Server speaks. Pre-login, login, then queries.",
-  ],
+  tds: ["TDS — Tabular Data Stream", "The wire protocol SQL Server speaks."],
   prelogin: [
     "Pre-login packet",
     "The first TDS exchange. It reveals version and whether encryption is offered.",
   ],
   sqlbrowser: [
     "SQL Server Browser",
-    "A helper service on UDP 1434 that tells clients which port each named instance uses.",
+    "A helper on UDP 1434 that tells clients which port each named instance uses.",
   ],
   instance: [
     "Instance",
-    "One installed copy of SQL Server. A host can run several side by side.",
+    "One running copy of a database engine. A host can run several.",
   ],
   namedinstance: [
     "Named instance",
     "An instance with its own name, like SQL01\\ACME_BI. It gets a dynamic TCP port.",
   ],
-  defaultinstance: [
-    "Default instance",
-    "The unnamed instance, addressed as host alone. It normally listens on TCP 1433.",
-  ],
   dac: [
     "DAC — Dedicated Admin Connection",
-    "A reserved admin channel, usually on TCP 1434, for rescuing a hung server.",
+    "A reserved admin channel for rescuing a hung server.",
   ],
-  sa: [
-    "sa — system administrator",
-    "The built-in SQL superuser. An empty or weak sa password is critical.",
-  ],
+  sa: ["sa — system administrator", "The built-in SQL Server superuser."],
   mixedmode: [
     "Mixed Mode authentication",
-    "Accepts both Windows accounts and SQL logins. Widens the attack surface.",
-  ],
-  windowsauth: [
-    "Windows Authentication",
-    "Uses Kerberos or NTLM. No SQL password crosses the wire.",
-  ],
-  sqlauth: [
-    "SQL Authentication",
-    "A username and password stored inside SQL Server.",
+    "Accepts both Windows accounts and SQL logins.",
   ],
   forceencryption: [
     "Force Encryption",
-    "A server setting. Off by default, so only the login packet is protected.",
+    "A SQL Server setting. Off by default, so only the login packet is protected.",
   ],
   loginpacket: [
     "Login packet",
-    "The one TDS message SQL Server encrypts by default. Everything after it is cleartext.",
+    "The one TDS message SQL Server encrypts by default.",
   ],
-  principal: [
-    "Server principal",
-    "Any login SQL Server knows: SQL logins, Windows users, groups, certificates.",
-  ],
+  principal: ["Server principal", "Any login SQL Server knows."],
   sysadmin: [
     "sysadmin",
-    "The highest server role. Members can do anything, including enable xp_cmdshell.",
+    "The highest SQL Server role. Members can do anything.",
   ],
-  publicrole: [
-    "public role",
-    "The role every login belongs to. Its permissions are the true floor of access.",
-  ],
+  publicrole: ["public role", "The role every login belongs to."],
   impersonate: [
     "IMPERSONATE",
-    "A permission letting one login act as another. A privilege-escalation path.",
+    "A permission letting one login act as another.",
   ],
   linkedserver: [
     "Linked server",
-    "A saved connection to another database host. A ready-made lateral movement map.",
+    "A saved connection to another database host.",
   ],
   xpcmdshell: [
     "xp_cmdshell",
-    "A stored procedure that runs operating-system commands. Disabled by default; enabling it is exploitation.",
+    "A stored procedure that runs OS commands. Disabled by default.",
   ],
   oleautomation: [
     "Ole Automation Procedures",
-    "Lets T-SQL drive COM objects. Another code-execution path, off by default.",
+    "Lets T-SQL drive COM objects. Off by default.",
   ],
   clrenabled: [
     "clr enabled",
@@ -554,7 +527,7 @@ const GLOSSARY = {
   ],
   sp_linkedservers: [
     "sp_linkedservers",
-    "A stored procedure listing every linked server. Read-only enumeration.",
+    "A stored procedure listing every linked server.",
   ],
   sysdatabases: [
     "sys.databases",
@@ -570,7 +543,7 @@ const GLOSSARY = {
   ],
   sysconfigurations: [
     "sys.configurations",
-    "A system view of server switches and their current values.",
+    "A system view of server switches and their values.",
   ],
   sqlcmd: [
     "sqlcmd",
@@ -578,11 +551,114 @@ const GLOSSARY = {
   ],
   impacket: [
     "Impacket",
-    "A Python toolkit of protocol clients, including mssqlclient for SQL Server.",
+    "A Python toolkit of protocol clients, including mssqlclient.",
   ],
-  srvrole: [
-    "IS_SRVROLEMEMBER",
-    "A T-SQL function that answers whether the current login holds a server role.",
+
+  /* --- Oracle --- */
+  oracle: [
+    "Oracle Database",
+    "A commercial relational database. Its listener answers on TCP 1521.",
+  ],
+  tns: [
+    "TNS — Transparent Network Substrate",
+    "Oracle\u2019s connection layer. It sits between the client and the database.",
+  ],
+  listener: [
+    "TNS listener",
+    "The process on 1521 that receives connections and hands them to an instance. It is NOT the database.",
+  ],
+  lsnrctl: [
+    "lsnrctl — Listener Control",
+    "The admin utility for the listener. `lsnrctl status` is the local version of what we probe remotely.",
+  ],
+  sid: [
+    "SID — System Identifier",
+    "The name of one Oracle instance, like ORCL or XE.",
+  ],
+  servicename: [
+    "Service name",
+    "An alias the listener routes on. One instance can publish several services.",
+  ],
+  oraclehome: [
+    "ORACLE_HOME",
+    "The install directory. Its path leaks the layout of the server filesystem.",
+  ],
+  tnscmd: [
+    "tnscmd10g",
+    "A small tool that speaks raw TNS. `version` and `status` need no credentials on an unprotected listener.",
+  ],
+  odat: [
+    "odat — Oracle Database Attacking Tool",
+    "A Python toolkit. sidguesser and tnscmd are the enumeration modules.",
+  ],
+  sqlplus: [
+    "SQL*Plus",
+    "Oracle\u2019s command-line client. -L makes it fail once instead of re-prompting.",
+  ],
+  sysdba: [
+    "SYSDBA",
+    "The highest Oracle administrative privilege. Connecting as SYS requires it.",
+  ],
+  sysuser: [
+    "SYS",
+    "The owner of the Oracle data dictionary. The most powerful account.",
+  ],
+  systemuser: [
+    "SYSTEM",
+    "A built-in administrative account, created with a well-known default in old installs.",
+  ],
+  scott: [
+    "SCOTT",
+    'The classic Oracle demo account, default password "tiger". Should be locked or dropped.',
+  ],
+  dbsnmp: [
+    "DBSNMP",
+    'The Oracle Intelligent Agent monitoring account, default password "dbsnmp".',
+  ],
+  v$view: [
+    "v$ views",
+    "Dynamic performance views: v$version, v$database, v$instance. Live metadata, not business data.",
+  ],
+  dbausers: [
+    "dba_users",
+    "A dictionary view of every database account and its ACCOUNT_STATUS.",
+  ],
+  allusers: [
+    "all_users",
+    "A dictionary view of account names visible to the current user.",
+  ],
+  selectcatalog: [
+    "SELECT_CATALOG_ROLE",
+    "A role granting read on the whole data dictionary. Too broad for a scoped test account.",
+  ],
+  accountstatus: [
+    "ACCOUNT_STATUS",
+    "OPEN, LOCKED, EXPIRED, or combinations. LOCKED is safe; EXPIRED still lets you authenticate to change the password.",
+  ],
+  ora28000: ["ORA-28000", '"the account is locked" — a control that works.'],
+  ora28001: [
+    "ORA-28001",
+    '"the password has expired" — the account can still connect to set a new password.',
+  ],
+  utlfile: [
+    "UTL_FILE",
+    "A PL/SQL package that reads and writes OS files, limited by directory objects.",
+  ],
+  javavm: [
+    "JAVAVM",
+    "The Java VM inside Oracle. Java stored procedures can reach the OS.",
+  ],
+  dbmsscheduler: [
+    "DBMS_SCHEDULER",
+    "Runs jobs, including external executables. Needs CREATE JOB.",
+  ],
+  cdb: [
+    "CDB — Container Database",
+    "The 12c+ root container that holds pluggable databases.",
+  ],
+  pdb: [
+    "PDB — Pluggable Database",
+    "A portable database inside a CDB. Published as its own service.",
   ],
 
   /* --- file services --- */
