@@ -45,6 +45,10 @@ const GLOSSARY = {
     "Marker file",
     "A tiny, harmless file you upload to prove write access — never a payload.",
   ],
+  oob: [
+    "OOB — Out-Of-Band management",
+    "A separate channel that works even when the machine\u2019s own OS is down.",
+  ],
 
   /* --- network basics --- */
   ip: ["IP — Internet Protocol", "The address a packet is sent to."],
@@ -58,7 +62,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 1521 = Oracle TNS, 3306 = MySQL.",
+    "A numbered door where a service listens. 623 = IPMI, 1521 = Oracle TNS.",
   ],
   firewall: [
     "Firewall",
@@ -71,6 +75,10 @@ const GLOSSARY = {
   gateway: [
     "Gateway",
     "The edge device between the internet and the internal network.",
+  ],
+  vlan: [
+    "VLAN — Virtual LAN",
+    "A logical network split. Management interfaces belong on their own VLAN.",
   ],
   rfc1918: [
     "Private IP (RFC 1918)",
@@ -88,6 +96,100 @@ const GLOSSARY = {
   san: [
     "SAN — Subject Alternative Name",
     "The list of names a TLS certificate is valid for.",
+  ],
+  hmac: [
+    "HMAC — Hash-based Message Authentication Code",
+    "A keyed hash proving a message came from someone holding the key.",
+  ],
+  sha1: [
+    "SHA-1 — Secure Hash Algorithm 1",
+    "An old hash function. Fast to compute, which makes it fast to crack.",
+  ],
+
+  /* --- IPMI --- */
+  ipmi: [
+    "IPMI — Intelligent Platform Management Interface",
+    "Talks to the management chip inside a server. UDP 623, and it answers when the OS is off.",
+  ],
+  bmc: [
+    "BMC — Baseboard Management Controller",
+    "A whole second computer soldered to the motherboard: own CPU, own firmware, own network port.",
+  ],
+  rmcp: [
+    "RMCP — Remote Management Control Protocol",
+    "The UDP envelope IPMI rides in. Port 623.",
+  ],
+  rakp: [
+    "RAKP — RMCP+ Authenticated Key-exchange Protocol",
+    "The IPMI 2.0 handshake. Its second message leaks a password hash before you prove anything.",
+  ],
+  cve20134786: [
+    "CVE-2013-4786",
+    "The IPMI 2.0 RAKP design flaw: the BMC hands over an offline-crackable hash to any requester.",
+  ],
+  cipherzero: [
+    "Cipher suite 0",
+    "An IPMI mode with no authentication, no integrity and no encryption. If enabled, no password is needed at all.",
+  ],
+  ciphersuite: [
+    "Cipher suite",
+    "A numbered recipe for IPMI authentication, integrity and encryption. Suites 3 and 17 are the usual safe ones.",
+  ],
+  ipmitool: [
+    "ipmitool",
+    "The standard IPMI command-line client. -I lanplus for IPMI 2.0, -E to read the password from the environment.",
+  ],
+  sol: [
+    "SOL — Serial Over LAN",
+    "A console on the server\u2019s serial port, delivered over the network by the BMC. Full OS access.",
+  ],
+  sel: [
+    "SEL — System Event Log",
+    "The BMC\u2019s own diary: boots, shutdowns, sensor alarms and login audits, kept even when the host is off.",
+  ],
+  sensor: [
+    "Sensor reading",
+    "Temperature, fan speed and voltage reported by the BMC. A dead CPU reads nothing; the BMC still reports its own.",
+  ],
+  chassis: [
+    "Chassis control",
+    "Power on, off, cycle and reset through the BMC. Destructive — never part of enumeration.",
+  ],
+  virtualmedia: [
+    "Virtual media",
+    "Mounting an ISO over the network as if it were a physical drive. A boot-level takeover path.",
+  ],
+  idrac: [
+    "iDRAC — integrated Dell Remote Access Controller",
+    "Dell\u2019s brand name for its BMC. Default root / calvin.",
+  ],
+  ilo: [
+    "iLO — Integrated Lights-Out",
+    "HPE\u2019s BMC brand. Ships with an Administrator account and a blank or tag-printed password.",
+  ],
+  xcc: [
+    "XCC — XClarity Controller",
+    "Lenovo\u2019s BMC brand. Older IBM units used USERID / PASSW0RD.",
+  ],
+  supermicro: [
+    "Supermicro IPMI",
+    "A very common BMC implementation. Older firmware shipped ADMIN / ADMIN.",
+  ],
+  hashcat7300: [
+    "hashcat -m 7300",
+    "Hashcat mode for IPMI2 RAKP HMAC-SHA1. Cracking happens offline, with zero packets to the target.",
+  ],
+  dumphashes: [
+    "ipmi_dumphashes",
+    "A Metasploit scanner that requests a session and keeps the hash the BMC sends back. Auth never completes.",
+  ],
+  lanplus: [
+    "-I lanplus",
+    "The ipmitool interface for IPMI 2.0 (RMCP+). Plain -I lan is the older, weaker 1.5 path.",
+  ],
+  envpass: [
+    "-E",
+    "Reads the IPMI password from the IPMI_PASSWORD environment variable so it never appears in your shell history.",
   ],
 
   /* --- DNS --- */
@@ -183,7 +285,7 @@ const GLOSSARY = {
   norecurse: ["+norecurse", "Answer only from your own data or cache."],
   brute: [
     "Brute-force search",
-    "Trying a wordlist of names or passwords. Loud, and needs written scope.",
+    "Trying a wordlist of names or passwords. Loud on the wire — offline cracking is not.",
   ],
 
   /* --- mail --- */
@@ -369,7 +471,7 @@ const GLOSSARY = {
     "OID 1.3.6.1.2.1.6.13.1.3 — listening TCP ports, including hidden ones.",
   ],
 
-  /* --- MySQL --- */
+  /* --- databases --- */
   mysql: [
     "MySQL",
     "An open-source relational database. Port 3306. MariaDB is a compatible fork.",
@@ -455,8 +557,6 @@ const GLOSSARY = {
     "DBA — Database Administrator",
     "The person who owns the database. Findings go to them.",
   ],
-
-  /* --- MSSQL --- */
   mssql: [
     "MSSQL — Microsoft SQL Server",
     "Microsoft\u2019s relational database. Default instance on TCP 1433.",
@@ -553,39 +653,34 @@ const GLOSSARY = {
     "Impacket",
     "A Python toolkit of protocol clients, including mssqlclient.",
   ],
-
-  /* --- Oracle --- */
   oracle: [
     "Oracle Database",
     "A commercial relational database. Its listener answers on TCP 1521.",
   ],
   tns: [
     "TNS — Transparent Network Substrate",
-    "Oracle\u2019s connection layer. It sits between the client and the database.",
+    "Oracle\u2019s connection layer between client and database.",
   ],
   listener: [
     "TNS listener",
-    "The process on 1521 that receives connections and hands them to an instance. It is NOT the database.",
+    "The process on 1521 that hands connections to an instance. It is NOT the database.",
   ],
   lsnrctl: [
     "lsnrctl — Listener Control",
-    "The admin utility for the listener. `lsnrctl status` is the local version of what we probe remotely.",
+    "The admin utility for the Oracle listener.",
   ],
   sid: [
     "SID — System Identifier",
     "The name of one Oracle instance, like ORCL or XE.",
   ],
-  servicename: [
-    "Service name",
-    "An alias the listener routes on. One instance can publish several services.",
-  ],
+  servicename: ["Service name", "An alias the listener routes on."],
   oraclehome: [
     "ORACLE_HOME",
-    "The install directory. Its path leaks the layout of the server filesystem.",
+    "The install directory. Its path leaks the server filesystem layout.",
   ],
   tnscmd: [
     "tnscmd10g",
-    "A small tool that speaks raw TNS. `version` and `status` need no credentials on an unprotected listener.",
+    "A small tool that speaks raw TNS. version and status need no credentials on an unprotected listener.",
   ],
   odat: [
     "odat — Oracle Database Attacking Tool",
@@ -595,55 +690,33 @@ const GLOSSARY = {
     "SQL*Plus",
     "Oracle\u2019s command-line client. -L makes it fail once instead of re-prompting.",
   ],
-  sysdba: [
-    "SYSDBA",
-    "The highest Oracle administrative privilege. Connecting as SYS requires it.",
-  ],
-  sysuser: [
-    "SYS",
-    "The owner of the Oracle data dictionary. The most powerful account.",
-  ],
-  systemuser: [
-    "SYSTEM",
-    "A built-in administrative account, created with a well-known default in old installs.",
-  ],
+  sysdba: ["SYSDBA", "The highest Oracle administrative privilege."],
   scott: [
     "SCOTT",
     'The classic Oracle demo account, default password "tiger". Should be locked or dropped.',
   ],
   dbsnmp: [
     "DBSNMP",
-    'The Oracle Intelligent Agent monitoring account, default password "dbsnmp".',
+    'The Oracle monitoring account, default password "dbsnmp".',
   ],
   v$view: [
     "v$ views",
-    "Dynamic performance views: v$version, v$database, v$instance. Live metadata, not business data.",
+    "Dynamic performance views: v$version, v$database, v$instance. Live metadata.",
   ],
   dbausers: [
     "dba_users",
     "A dictionary view of every database account and its ACCOUNT_STATUS.",
   ],
-  allusers: [
-    "all_users",
-    "A dictionary view of account names visible to the current user.",
-  ],
   selectcatalog: [
     "SELECT_CATALOG_ROLE",
-    "A role granting read on the whole data dictionary. Too broad for a scoped test account.",
-  ],
-  accountstatus: [
-    "ACCOUNT_STATUS",
-    "OPEN, LOCKED, EXPIRED, or combinations. LOCKED is safe; EXPIRED still lets you authenticate to change the password.",
+    "A role granting read on the whole data dictionary. Too broad for a test account.",
   ],
   ora28000: ["ORA-28000", '"the account is locked" — a control that works.'],
   ora28001: [
     "ORA-28001",
     '"the password has expired" — the account can still connect to set a new password.',
   ],
-  utlfile: [
-    "UTL_FILE",
-    "A PL/SQL package that reads and writes OS files, limited by directory objects.",
-  ],
+  utlfile: ["UTL_FILE", "A PL/SQL package that reads and writes OS files."],
   javavm: [
     "JAVAVM",
     "The Java VM inside Oracle. Java stored procedures can reach the OS.",
@@ -651,14 +724,6 @@ const GLOSSARY = {
   dbmsscheduler: [
     "DBMS_SCHEDULER",
     "Runs jobs, including external executables. Needs CREATE JOB.",
-  ],
-  cdb: [
-    "CDB — Container Database",
-    "The 12c+ root container that holds pluggable databases.",
-  ],
-  pdb: [
-    "PDB — Pluggable Database",
-    "A portable database inside a CDB. Published as its own service.",
   ],
 
   /* --- file services --- */
@@ -772,6 +837,14 @@ const GLOSSARY = {
     "The directory query protocol behind AD. Port 389.",
   ],
   nmap: ["nmap — Network Mapper", "The classic port scanner."],
+  metasploit: [
+    "Metasploit",
+    "A framework of scanners and exploits. The auxiliary scanners are the enumeration half.",
+  ],
+  hashcat: [
+    "hashcat",
+    "A GPU password cracker. It runs entirely offline against a hash you already hold.",
+  ],
   sudo: ["sudo — substitute user do", "Run one command as another user."],
   root: ["root", "The all-powerful Unix account. UID 0."],
   kernel: ["Kernel", "The core of the OS."],
