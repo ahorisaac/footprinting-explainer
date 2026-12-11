@@ -22,7 +22,8 @@
 }
 .ms-head h2 .term,
 .sec-head h2 .term,
-.b-head strong .term {
+.b-head strong .term,
+.danger h3 .term {
   color: inherit;
   border-bottom: 1px dashed rgba(44, 232, 213, 0.45);
   cursor: help;
@@ -137,6 +138,8 @@
   margin: 8px 0 6px;
   font: 600 15px var(--mono);
   color: var(--raise);
+  background: none;
+  padding: 0;
   transition: color 0.4s;
 }
 .inst.found .in-port {
@@ -199,6 +202,8 @@
   margin: 9px 0 7px;
   font: 600 13.5px var(--mono);
   color: var(--raise);
+  background: none;
+  padding: 0;
   word-break: break-word;
   transition: color 0.4s;
 }
@@ -531,6 +536,8 @@
   display: block;
   font: 600 15px var(--mono);
   color: var(--raise);
+  background: none;
+  padding: 0;
   word-break: break-all;
   transition: color 0.4s;
 }
@@ -553,7 +560,8 @@
   font-size: 11.5px;
   line-height: 1.55;
 }
-.switches {
+
+.danger {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;
