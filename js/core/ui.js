@@ -33,7 +33,10 @@ const GLOSSARY = {
     "Touching the target directly. Every packet can be logged.",
   ],
   probe: ["Probe", "A small test packet sent to see how a system reacts."],
-  metadata: ["Metadata", "Data about data: who wrote it, when, from where."],
+  metadata: [
+    "Metadata",
+    "Data about data: names, shapes, counts and dates — not the content itself.",
+  ],
   banner: [
     "Service banner",
     "The name and version a service announces. Your next search term.",
@@ -55,7 +58,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 161 = SNMP, 143 = IMAP.",
+    "A numbered door where a service listens. 3306 = MySQL, 161 = SNMP.",
   ],
   firewall: [
     "Firewall",
@@ -76,7 +79,7 @@ const GLOSSARY = {
   cleartext: ["Cleartext", "Unencrypted. Readable by anyone on the path."],
   tls: [
     "TLS — Transport Layer Security",
-    "The encryption layer behind HTTPS, IMAPS and STARTTLS.",
+    "The encryption layer behind HTTPS, IMAPS and MySQL sessions.",
   ],
 
   /* --- DNS --- */
@@ -172,7 +175,7 @@ const GLOSSARY = {
   norecurse: ["+norecurse", "Answer only from your own data or cache."],
   brute: [
     "Brute-force search",
-    "Trying a wordlist of names or strings. Effective, and very loud.",
+    "Trying a wordlist of names or passwords. Loud, and needs written scope.",
   ],
 
   /* --- SMTP --- */
@@ -213,7 +216,6 @@ const GLOSSARY = {
     "RCPT TO",
     "Names a recipient. Its answer is the reliable user-enumeration signal.",
   ],
-  mailfrom: ["MAIL FROM", "Sets the envelope sender — the return path."],
   envelope: [
     "Envelope",
     "The MAIL FROM / RCPT TO pair the server actually routes on.",
@@ -270,7 +272,7 @@ const GLOSSARY = {
   imaps: ["IMAPS (port 993)", "IMAP inside implicit TLS."],
   pop3: [
     "POP3 — Post Office Protocol version 3",
-    "Downloads mail to one device, usually removing it from the server. Port 110, or 995 with TLS.",
+    "Downloads mail to one device, usually removing it from the server. Port 110, or 995.",
   ],
   pop3s: ["POP3S (port 995)", "POP3 inside implicit TLS."],
   dovecot: ["Dovecot", "A common open-source IMAP and POP3 server."],
@@ -281,16 +283,12 @@ const GLOSSARY = {
   capa: ["CAPA", "The POP3 equivalent of CAPABILITY."],
   logindisabled: [
     "LOGINDISABLED",
-    "An IMAP capability meaning: no login accepted until you start TLS. A good control.",
+    "No IMAP login accepted until TLS is started. A good control.",
   ],
   stls: ["STLS", "The POP3 version of STARTTLS."],
   sasl: [
     "SASL — Simple Authentication and Security Layer",
-    "A framework of login mechanisms: PLAIN, LOGIN, GSSAPI.",
-  ],
-  uidl: [
-    "UIDL — Unique ID Listing",
-    "POP3 command giving each message a stable identifier.",
+    "A framework of login mechanisms.",
   ],
   retr: [
     "RETR — Retrieve",
@@ -304,14 +302,6 @@ const GLOSSARY = {
     "STAT",
     "POP3 command returning message count and total size — metadata only.",
   ],
-  toplines: [
-    "TOP",
-    "POP3 command returning headers plus N body lines. Still content.",
-  ],
-  fetchcmd: [
-    "FETCH",
-    "IMAP command that pulls message data. Content, not enumeration.",
-  ],
   ntlm: [
     "NTLM — NT LAN Manager",
     "A Windows authentication scheme. Its negotiate blob leaks host and domain names.",
@@ -324,76 +314,169 @@ const GLOSSARY = {
   /* --- SNMP --- */
   snmp: [
     "SNMP — Simple Network Management Protocol",
-    "Asks network devices about themselves. UDP 161; traps go to UDP 162.",
+    "Asks network devices about themselves. UDP 161; traps go to 162.",
   ],
   mib: [
     "MIB — Management Information Base",
-    "The tree of everything a device will answer about. Read it like a filesystem of facts.",
+    "The tree of everything a device will answer about.",
   ],
   oid: [
     "OID — Object Identifier",
-    "A dotted address inside that tree, like 1.3.6.1.2.1.1.1.0 for the system description.",
+    "A dotted address inside that tree, like 1.3.6.1.2.1.1.1.0.",
   ],
-  agent: [
-    "Agent",
-    "The SNMP service running on the device being asked. It listens on UDP 161.",
-  ],
-  manager: [
-    "Manager",
-    "The system that collects SNMP answers and receives traps on UDP 162.",
-  ],
+  agent: ["Agent", "The SNMP service on the device. It listens on UDP 161."],
   community: [
     "Community string",
     "A shared word acting as the password in SNMPv1 and v2c. Sent in cleartext.",
   ],
-  v2c: [
-    "SNMPv2c",
-    "The common version. Fast and feature-rich, but the community string travels unencrypted.",
-  ],
-  v3: [
-    "SNMPv3",
-    "Adds real users, authentication and encryption. The version you want on a production network.",
-  ],
+  v3: ["SNMPv3", "Adds real users, authentication and encryption."],
   authpriv: [
     "authPriv",
-    "SNMPv3 security level: authenticate the user AND encrypt the payload.",
+    "SNMPv3 level: authenticate the user AND encrypt the payload.",
   ],
   getnext: [
     "GETNEXT",
-    "The SNMP request that asks for the next OID. Repeating it is how a walk descends the tree.",
+    "Asks for the next OID. Repeating it is how a walk descends the tree.",
   ],
   snmpwalk: [
     "snmpwalk",
-    "Repeats GETNEXT to read a whole branch of the MIB. Hundreds of small queries.",
+    "Repeats GETNEXT to read a whole branch. Hundreds of small queries.",
   ],
   snmpset: [
     "snmpset",
-    "The SNMP write command. It changes device state — never part of enumeration.",
+    "The SNMP write command. It changes device state — never enumeration.",
   ],
   trap: [
     "Trap",
-    "An unsolicited alert the agent sends to the manager on UDP 162. No question asked.",
+    "An unsolicited alert the agent sends to the manager on UDP 162.",
   ],
-  onesixtyone: [
-    "onesixtyone",
-    "A fast community-string brute forcer. Tries a wordlist against UDP 161.",
-  ],
-  braa: ["braa", "A bulk SNMP walker that queries many OIDs or hosts at once."],
-  sysdescr: [
-    "sysDescr",
-    "OID 1.3.6.1.2.1.1.1 — the device description. Often OS, kernel and hardware in one line.",
-  ],
+  onesixtyone: ["onesixtyone", "A fast community-string brute forcer."],
+  sysdescr: ["sysDescr", "OID 1.3.6.1.2.1.1.1 — the device description."],
   hrswrun: [
     "hrSWRunName",
-    "OID 1.3.6.1.2.1.25.4.2.1.2 — the names of running processes.",
+    "OID 1.3.6.1.2.1.25.4.2.1.2 — names of running processes.",
   ],
   ipadent: [
     "ipAdEntAddr",
-    "OID 1.3.6.1.2.1.4.20.1.1 — every IP address bound to the device, including internal ones.",
+    "OID 1.3.6.1.2.1.4.20.1.1 — every IP bound to the device.",
   ],
   tcpconn: [
     "tcpConnLocalPort",
-    "OID 1.3.6.1.2.1.6.13.1.3 — listening TCP ports, including ones a firewall hides.",
+    "OID 1.3.6.1.2.1.6.13.1.3 — listening TCP ports, including hidden ones.",
+  ],
+
+  /* --- MySQL / databases --- */
+  mysql: [
+    "MySQL",
+    "An open-source relational database. Port 3306. MariaDB is a compatible fork.",
+  ],
+  mariadb: [
+    "MariaDB",
+    "A community fork of MySQL. Speaks the same protocol and mostly the same SQL.",
+  ],
+  sql: [
+    "SQL — Structured Query Language",
+    "The language you ask a relational database questions in.",
+  ],
+  schema: [
+    "Schema",
+    'A named container of tables. MySQL treats "schema" and "database" as the same thing.',
+  ],
+  table: [
+    "Table",
+    "Rows and columns of one kind of record, like customers or orders.",
+  ],
+  row: ["Row", "One record. Reading rows is collection, not enumeration."],
+  column: [
+    "Column",
+    "One field and its type. The shape of the data, not the data.",
+  ],
+  query: ["Query", "One SQL question sent to the server."],
+  informationschema: [
+    "information_schema",
+    "A built-in schema describing every other schema, table and column. Metadata only.",
+  ],
+  mysqlschema: [
+    "mysql schema",
+    "The system schema holding accounts, grants and server settings. Highly sensitive.",
+  ],
+  perfschema: [
+    "performance_schema",
+    "Built-in instrumentation: waits, statements and resource use.",
+  ],
+  sysschema: ["sys", "A friendlier read-only view over performance_schema."],
+  handshake: [
+    "Handshake greeting",
+    "The first packet MySQL sends: protocol version, server version and a random salt.",
+  ],
+  salt: [
+    "Salt",
+    "Random bytes in the greeting used to scramble the password so it never crosses in cleartext.",
+  ],
+  authplugin: [
+    "Authentication plugin",
+    "How MySQL checks a password. caching_sha2_password is the MySQL 8 default.",
+  ],
+  cachingsha2: [
+    "caching_sha2_password",
+    "MySQL 8 default. SHA-2 based, and requires TLS or RSA for the first exchange.",
+  ],
+  nativepassword: [
+    "mysql_native_password",
+    "The older SHA-1 plugin. Legacy, and weaker — worth reporting when still in use.",
+  ],
+  emptypassword: [
+    "Empty password",
+    "An account that authenticates with no password at all. Critical when it is root.",
+  ],
+  grant: [
+    "GRANT",
+    "A permission assigned to an account, like SELECT on one schema.",
+  ],
+  privilege: [
+    "Privilege",
+    "What an account is allowed to do. FILE, SUPER and GRANT OPTION are the dangerous ones.",
+  ],
+  filepriv: [
+    "FILE privilege",
+    "Lets an account read and write server-side files. Should never be granted to an app or test user.",
+  ],
+  securefilepriv: [
+    "secure_file_priv",
+    "A directory limit for LOAD_FILE and INTO OUTFILE. Empty means unrestricted — dangerous.",
+  ],
+  localinfile: [
+    "local_infile",
+    "When ON, the client can be asked to upload local files. A known data-exfiltration path.",
+  ],
+  loadfile: [
+    "LOAD_FILE()",
+    "Reads a file from the server filesystem into a query result. Needs FILE and a permitted path.",
+  ],
+  intooutfile: [
+    "INTO OUTFILE",
+    "Writes query results to a file on the server. A classic webshell path — never enumeration.",
+  ],
+  udf: [
+    "UDF — User-Defined Function",
+    "Custom native code loaded into the server. A known privilege-escalation route.",
+  ],
+  datadir: [
+    "datadir",
+    "Where MySQL keeps its files on disk. Disclosing it maps the server filesystem.",
+  ],
+  sslmode: [
+    "--ssl-mode=REQUIRED",
+    "Forces the client to refuse an unencrypted MySQL connection.",
+  ],
+  rowcount: [
+    "table_rows",
+    "An approximate row count from information_schema. A number, not the records.",
+  ],
+  describe: ["DESCRIBE", "Lists a table\u2019s columns and types. Shape only."],
+  dba: [
+    "DBA — Database Administrator",
+    "The person who owns the database. Findings go to them, not into your loot folder.",
   ],
 
   /* --- cloud & people --- */
@@ -497,8 +580,8 @@ const GLOSSARY = {
     "Lets a connecting root stay root on the share.",
   ],
   readonly: [
-    "Read-only mount (-o ro)",
-    "Attaches the share so nothing can be written.",
+    "Read-only access",
+    "Permission to look, never to change. The right default for enumeration.",
   ],
 
   /* --- directory & tooling --- */
@@ -513,7 +596,10 @@ const GLOSSARY = {
   ],
   nmap: ["nmap — Network Mapper", "The classic port scanner."],
   sudo: ["sudo — substitute user do", "Run one command as another user."],
-  root: ["root", "The all-powerful Unix account. UID 0."],
+  root: [
+    "root",
+    "The all-powerful account. On a database it owns every schema.",
+  ],
   kernel: ["Kernel", "The core of the OS."],
   eol: ["EOL — End Of Life", "Software the maker stopped patching."],
   leastpriv: ["Least privilege", "Give each account only what it needs."],
