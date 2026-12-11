@@ -1,0 +1,1643 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MySQL · TRACE — Footprinting Explainer</title>
+    <meta
+      name="description"
+      content="Lesson 13: MySQL enumeration for beginners — read the handshake greeting on 3306, test the empty root password, open a scoped TLS session, list schemas and table shapes, read mysql.user, and check the three file fuses that decide whether the database can touch disk."
+    />
+    <meta
+      name="keywords"
+      content="MySQL enumeration, port 3306, handshake greeting salt, caching_sha2_password, mysql-empty-password, information_schema, SHOW DATABASES, mysql.user, secure_file_priv, local_infile, LOAD_FILE, INTO OUTFILE"
+    />
+    <meta name="author" content="TRACE — Footprinting Explainer" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#04090F" />
+    <link rel="canonical" href="https://trace-explainer.app/pages/mysql.html" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="TRACE — Footprinting Explainer" />
+    <meta property="og:title" content="MySQL · TRACE" />
+    <meta
+      property="og:description"
+      content="Read the shape, never the rows. Watch the auth gate refuse root, then admit a scoped session — and the file door stay shut."
+    />
+    <meta
+      property="og:url"
+      content="https://trace-explainer.app/pages/mysql.html"
+    />
+    <meta
+      property="og:image"
+      content="https://trace-explainer.app/assets/og-cover.svg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MySQL · TRACE" />
+    <meta
+      name="twitter:description"
+      content="MySQL taught with a live schema browser, real commands and zero jargon."
+    />
+    <meta
+      name="twitter:image"
+      content="https://trace-explainer.app/assets/og-cover.svg"
+    />
+    <link rel="icon" type="image/svg+xml" href="../assets/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/core.css" />
+    <link rel="stylesheet" href="../css/lesson.css" />
+    <link rel="stylesheet" href="../css/mysql.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "LearningResource",
+        "name": "MySQL",
+        "description": "Interactive 3D lesson on MySQL enumeration: handshake greeting and salt, authentication plugins, empty-password testing, scoped TLS sessions, schema and table metadata, mysql.user accounts, and the file privileges that decide server-side read and write.",
+        "educationalLevel": "Beginner",
+        "learningResourceType": "Interactive simulation",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "position": 13,
+        "teaches": [
+          "MySQL handshake and auth plugins",
+          "Metadata versus data",
+          "information_schema navigation",
+          "secure_file_priv and local_infile",
+          "Least-privilege grants"
+        ],
+        "isPartOf": {
+          "@type": "Course",
+          "name": "Footprinting",
+          "provider": {
+            "@type": "Organization",
+            "name": "TRACE — Footprinting Explainer"
+          }
+        }
+      }
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to lesson</a>
+    <div id="aurora" aria-hidden="true"></div>
+
+    <svg style="display: none" aria-hidden="true">
+      <defs>
+        <symbol id="i-menu" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </g>
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </g>
+        </symbol>
+        <symbol id="i-chev" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </g>
+        </symbol>
+        <symbol id="i-chev-r" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </g>
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4.5 4.5" />
+          </g>
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <rect x="5.5" y="10.5" width="13" height="9" rx="2" />
+            <path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5" />
+          </g>
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M8 5.5v13l11-6.5z" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.6z" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect
+            fill="currentColor"
+            x="6.5"
+            y="6.5"
+            width="11"
+            height="11"
+            rx="1.5"
+          />
+        </symbol>
+        <symbol id="i-replay" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4.5 12a7.5 7.5 0 107.5-7.5c-2.8 0-5.2 1.5-6.5 3.7" />
+            <path d="M5 3.5v4.8h4.8" />
+          </g>
+        </symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M7 5h2.4v14H7zM18.5 5.5v13L10 12z" />
+        </symbol>
+        <symbol id="i-next" viewBox="0 0 24 24">
+          <path fill="currentColor" d="M14.6 5H17v14h-2.4zM5.5 5.5v13L14 12z" />
+        </symbol>
+        <symbol id="i-sound" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"
+              fill="currentColor"
+              stroke="none"
+            />
+            <path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11" />
+          </g>
+        </symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"
+              fill="currentColor"
+              stroke="none"
+            />
+            <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+          </g>
+        </symbol>
+        <symbol id="i-expand" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </g>
+        </symbol>
+        <symbol id="i-compress" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+          </g>
+        </symbol>
+        <symbol id="i-cam" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <circle cx="12" cy="12" r="6.5" />
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+          </g>
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+            <path d="M5.5 14.5v-9a1 1 0 011-1h9" />
+          </g>
+        </symbol>
+        <symbol id="i-float" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <rect x="4" y="4" width="10" height="10" rx="2" />
+            <rect x="10" y="10" width="10" height="10" rx="2" />
+          </g>
+        </symbol>
+        <symbol id="i-min" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            d="M5 12h14"
+          />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M12 3l7.5 3v6c0 4.5-3.2 7.6-7.5 9-4.3-1.4-7.5-4.5-7.5-9V6z"
+            />
+            <path d="M8.8 12l2.2 2.2 4.2-4.4" />
+          </g>
+        </symbol>
+        <symbol id="i-compass" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M15.5 8.5l-2.2 5-5 2.2 2.2-5z" />
+          </g>
+        </symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="12" cy="12" r="8.5" />
+            <path
+              d="M3.5 12h17M12 3.5c-5.5 5-5.5 12 0 17M12 3.5c5.5 5 5.5 12 0 17"
+            />
+          </g>
+        </symbol>
+        <symbol id="i-server" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="1.7">
+            <rect x="4" y="4" width="16" height="7" rx="1.6" />
+            <rect x="4" y="13" width="16" height="7" rx="1.6" />
+            <circle cx="8" cy="7.5" r="1" fill="currentColor" stroke="none" />
+            <circle cx="8" cy="16.5" r="1" fill="currentColor" stroke="none" />
+          </g>
+        </symbol>
+        <symbol id="i-term" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 7l5 5-5 5M12.5 17.5H19" />
+          </g>
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24">
+          <g fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="12" cy="12" r="8.5" />
+            <circle cx="12" cy="12" r="4.5" />
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+          </g>
+        </symbol>
+        <symbol id="i-flask" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M9.5 3.5h5M10.5 3.5v5L5 18a2 2 0 001.8 3h10.4A2 2 0 0019 18L13.5 8.5v-5"
+            />
+            <path d="M7.5 14.5h9" />
+          </g>
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M5 12.5l4.5 4.5L19 7.5"
+          />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 12h15M13.5 6l6 6-6 6" />
+          </g>
+        </symbol>
+        <symbol id="i-grip" viewBox="0 0 24 24">
+          <g fill="currentColor">
+            <circle cx="9" cy="6" r="1.3" />
+            <circle cx="15" cy="6" r="1.3" />
+            <circle cx="9" cy="12" r="1.3" />
+            <circle cx="15" cy="12" r="1.3" />
+            <circle cx="9" cy="18" r="1.3" />
+            <circle cx="15" cy="18" r="1.3" />
+          </g>
+        </symbol>
+        <symbol id="i-guide" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 21V4" />
+            <path d="M5 4c4-2.2 7 2.2 11 0v9c-4 2.2-7-2.2-11 0" />
+          </g>
+        </symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3l8.5 4.5L12 12 3.5 7.5z" />
+            <path d="M3.5 12L12 16.5 20.5 12M3.5 16.5L12 21l8.5-4.5" />
+          </g>
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.5v11M7.5 10.5l4.5 4.5 4.5-4.5M4.5 19.5h15" />
+          </g>
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3.5 19.5c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+            <path
+              d="M16 5.6a3.2 3.2 0 010 6.3M17.5 14.9c2 .7 3.2 2.4 3.2 4.6"
+            />
+          </g>
+        </symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M4 8h13M13.5 4.5L17 8l-3.5 3.5M20 16H7M10.5 12.5L7 16l3.5 3.5"
+            />
+          </g>
+        </symbol>
+        <symbol id="i-tree" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="4.5" r="2.2" />
+            <circle cx="5" cy="19.5" r="2.2" />
+            <circle cx="12" cy="19.5" r="2.2" />
+            <circle cx="19" cy="19.5" r="2.2" />
+            <path d="M12 6.7v4.3M5 17.3v-2.6h14v2.6M12 11v6.3" />
+          </g>
+        </symbol>
+        <symbol id="i-db" viewBox="0 0 24 24">
+          <g
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <ellipse cx="12" cy="5.8" rx="7.5" ry="3.1" />
+            <path d="M4.5 5.8v12.4c0 1.7 3.4 3.1 7.5 3.1s7.5-1.4 7.5-3.1V5.8" />
+            <path d="M4.5 12c0 1.7 3.4 3.1 7.5 3.1s7.5-1.4 7.5-3.1" />
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+
+    <aside id="sidebar" class="sidebar" aria-label="Course navigation">
+      <div class="sb-head">
+        <a class="brand" href="../index.html">
+          <img
+            class="logo"
+            src="../assets/logo.svg"
+            alt="TRACE logo"
+            width="38"
+            height="38"
+          />
+          <span class="brand-text sb-label"
+            ><strong>TRACE</strong><small>Footprinting Explainer</small></span
+          >
+        </a>
+        <button
+          id="sb-toggle"
+          class="btn-icon sb-collapse"
+          aria-label="Collapse sidebar"
+          data-tip="Collapse sidebar"
+        >
+          <svg class="icon"><use href="#i-chev" /></svg>
+        </button>
+      </div>
+      <div class="sb-search sb-label">
+        <svg class="icon"><use href="#i-search" /></svg>
+        <input
+          id="nav-filter"
+          type="search"
+          placeholder="Filter lessons…"
+          aria-label="Filter lessons"
+          autocomplete="off"
+        />
+      </div>
+      <nav id="nav-tree" class="sb-nav" aria-label="Curriculum"></nav>
+      <div class="sb-foot">
+        <div class="sb-progress sb-label">
+          <span>Course progress</span
+          ><span id="nav-progress-text">13 / 23</span>
+          <span class="bar"><i id="nav-progress-bar"></i></span>
+        </div>
+        <p class="ethics-mini sb-label">
+          <svg class="icon"><use href="#i-shield" /></svg>Simulated traffic ·
+          authorized targets only
+        </p>
+      </div>
+    </aside>
+    <div id="scrim" aria-hidden="true"></div>
+
+    <header id="topbar">
+      <button id="sb-open" class="btn-icon" aria-label="Open navigation">
+        <svg class="icon"><use href="#i-menu" /></svg>
+      </button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <span>Host-Based</span><span class="sep">/</span
+        ><strong aria-current="page">MySQL</strong>
+      </nav>
+      <span
+        class="sim-chip"
+        data-tip="Every packet, schema and account here is fictional and simulated."
+        ><i></i>SIMULATION</span
+      >
+      <div class="tb-actions">
+        <button id="term-restore" class="btn chip-btn" hidden>
+          <svg class="icon"><use href="#i-term" /></svg><span>Terminal</span>
+        </button>
+        <button id="sound-toggle" class="btn chip-btn" aria-pressed="true">
+          <svg class="icon"><use id="sound-icon" href="#i-sound" /></svg
+          ><span id="sound-label">Sound on</span>
+        </button>
+        <button
+          id="fs-toggle"
+          class="btn-icon"
+          aria-label="Enter fullscreen"
+          data-tip="Fullscreen"
+        >
+          <svg class="icon"><use id="fs-icon" href="#i-expand" /></svg>
+        </button>
+        <button id="tour-btn" class="btn chip-btn">
+          <svg class="icon"><use href="#i-guide" /></svg><span>Tour</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <div id="boot-error" hidden>
+          <strong>Modules need a server.</strong> Run
+          <code>python3 -m http.server 8000</code> in the project folder, then
+          open <code>http://localhost:8000</code>.
+        </div>
+
+        <header class="lesson-head reveal" style="--d: 0s">
+          <p class="kicker">Host-Based · Lesson 13</p>
+          <h1><span class="term" data-term="mysql">MySQL</span></h1>
+          <p class="expansion">
+            Relational database ·
+            <span class="term" data-term="sql">SQL</span> = Structured Query
+            Language <span>· port 3306</span>
+          </p>
+          <p class="standfirst">
+            A database will tell you its <strong>shape</strong> long before it
+            tells you its contents. Schemas, tables, columns and counts are
+            enumeration. The rows inside are somebody's business.
+          </p>
+          <div class="meta-chips">
+            <span class="chip">⏱ ~8 min</span><span class="chip">Beginner</span
+            ><span class="chip">5 schemas · 4 tables</span>
+            <span class="chip scenario"
+              ><svg class="icon"><use href="#i-shield" /></svg>Acme Corp ·
+              authorized test</span
+            >
+          </div>
+        </header>
+
+        <div id="terminal-slot" class="reveal" style="--d: 0.06s"></div>
+
+        <section
+          class="stage-wrap reveal"
+          style="--d: 0.12s"
+          aria-label="Live simulation"
+        >
+          <div class="stage-grid">
+            <article class="actor" id="actor-pent">
+              <p class="kicker">Pentester · you</p>
+              <div
+                class="actor-art"
+                data-tip="Scoped read-only account. No rows selected, no files written."
+                tabindex="0"
+              >
+                <svg
+                  viewBox="0 0 200 138"
+                  aria-label="Hooded pentester typing on a laptop keyboard"
+                  role="img"
+                >
+                  <defs>
+                    <linearGradient id="pg13" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#2CE8D5" />
+                      <stop offset="1" stop-color="#2D7DFF" />
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="100" cy="128" rx="76" ry="7" fill="#0C1E2E" />
+                  <path
+                    d="M62 98 Q60 46 100 40 Q140 46 138 98 Z"
+                    fill="#0E2233"
+                    stroke="#2CE8D5"
+                    stroke-opacity=".45"
+                    stroke-width="1.5"
+                  />
+                  <path
+                    d="M74 94 Q74 56 100 52 Q126 56 126 94 Z"
+                    fill="#050B12"
+                  />
+                  <circle
+                    class="pent-eye"
+                    cx="91"
+                    cy="72"
+                    r="2.6"
+                    fill="#2CE8D5"
+                  />
+                  <circle
+                    class="pent-eye"
+                    cx="109"
+                    cy="72"
+                    r="2.6"
+                    fill="#2CE8D5"
+                  />
+                  <rect
+                    class="pent-screen"
+                    x="70"
+                    y="64"
+                    width="60"
+                    height="34"
+                    rx="3"
+                    fill="url(#pg13)"
+                    opacity=".22"
+                    transform="skewX(-4)"
+                  />
+                  <g
+                    class="pent-code"
+                    font-family="JetBrains Mono, monospace"
+                    font-size="7"
+                    fill="#2CE8D5"
+                  >
+                    <text x="76" y="78">&gt; SHOW DBs</text>
+                    <text x="76" y="88" fill="#FFC24D">5 schemas</text>
+                  </g>
+                  <path
+                    d="M70 104 q10-6 20-2"
+                    stroke="#1B3A57"
+                    stroke-width="6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M130 104 q-10-6 -20-2"
+                    stroke="#1B3A57"
+                    stroke-width="6"
+                    fill="none"
+                    stroke-linecap="round"
+                  />
+                  <rect
+                    x="52"
+                    y="102"
+                    width="96"
+                    height="22"
+                    rx="5"
+                    fill="#123049"
+                    stroke="#2D7DFF"
+                    stroke-opacity=".55"
+                  />
+                  <g fill="#2CE8D5">
+                    <rect
+                      class="pent-key"
+                      x="58"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="68"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="78"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="88"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="98"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="108"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="118"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="128"
+                      y="107"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="63"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="73"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="83"
+                      y="115"
+                      width="34"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="120"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                    <rect
+                      class="pent-key"
+                      x="130"
+                      y="115"
+                      width="7"
+                      height="5"
+                      rx="1.4"
+                    />
+                  </g>
+                  <text
+                    x="158"
+                    y="52"
+                    font-family="Chakra Petch, sans-serif"
+                    font-size="13"
+                    fill="#9D7BFF"
+                    opacity=".8"
+                  >
+                    &lt;/&gt;
+                  </text>
+                </svg>
+              </div>
+              <h3>Kali box</h3>
+              <p class="actor-ip">203.0.113.99 · pentest_ro</p>
+              <div class="meter-block">
+                <p class="meter-label">
+                  Exposure · <strong id="pent-level">Ghost</strong>
+                </p>
+                <div
+                  class="meter ex-0"
+                  id="pent-meter"
+                  role="img"
+                  aria-label="Pentester exposure meter"
+                >
+                  <i></i><i></i><i></i><i></i>
+                </div>
+                <p class="actor-why" id="pent-why">
+                  Reading the rules of engagement.
+                </p>
+              </div>
+            </article>
+
+            <div id="viewport">
+              <div id="stage-labels" aria-hidden="true"></div>
+              <div class="vp-hud">
+                <span class="vp-chip" id="vp-mode">BOOTING BLUEPRINT…</span>
+                <button
+                  id="cam-reset"
+                  class="btn-icon vp-btn"
+                  aria-label="Reset camera"
+                  data-tip="Reset camera"
+                >
+                  <svg class="icon"><use href="#i-cam" /></svg>
+                </button>
+              </div>
+              <p class="vp-hint">
+                drag to orbit · scroll to zoom · no auto-spin
+              </p>
+              <div class="vp-legend" aria-hidden="true">
+                <span style="--c: #e9f4ff"><i></i>greeting</span>
+                <span style="--c: #ffc24d"><i></i>auth gate</span>
+                <span style="--c: #46f2a6"><i></i>fuses safe</span>
+                <span style="--c: #ff5470"><i></i>file door shut</span>
+              </div>
+            </div>
+
+            <article class="actor st-idle" id="actor-target">
+              <p class="kicker">Target · acme database</p>
+              <div
+                class="actor-art"
+                data-tip="Schemas and shapes visible. The file door stays closed."
+                tabindex="0"
+              >
+                <svg
+                  viewBox="0 0 200 138"
+                  aria-label="A database server with schemas and a closed filesystem door"
+                  role="img"
+                >
+                  <g
+                    fill="#0E2233"
+                    stroke="#2D7DFF"
+                    stroke-opacity=".55"
+                    stroke-width="1.5"
+                  >
+                    <ellipse cx="52" cy="42" rx="26" ry="10" />
+                    <path
+                      d="M26 42v46c0 5.5 11.6 10 26 10s26-4.5 26-10V42"
+                      fill="#0E2233"
+                    />
+                  </g>
+                  <g
+                    fill="none"
+                    stroke="#2D7DFF"
+                    stroke-opacity=".4"
+                    stroke-width="1.2"
+                  >
+                    <path d="M26 62c0 5.5 11.6 10 26 10s26-4.5 26-10" />
+                    <path d="M26 80c0 5.5 11.6 10 26 10s26-4.5 26-10" />
+                  </g>
+                  <g class="leds">
+                    <circle class="led" cx="38" cy="52" r="2.2" />
+                    <circle class="led" cx="38" cy="70" r="2.2" />
+                    <circle class="led" cx="38" cy="88" r="2.2" />
+                  </g>
+                  <text
+                    x="52"
+                    y="24"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono, monospace"
+                    font-size="8"
+                    fill="#2CE8D5"
+                  >
+                    3306
+                  </text>
+                  <path
+                    d="M78 66 H104"
+                    stroke="#2D7DFF"
+                    stroke-opacity=".4"
+                    stroke-width="1.3"
+                  />
+                  <g
+                    fill="none"
+                    stroke="#9D7BFF"
+                    stroke-opacity=".55"
+                    stroke-width="1.3"
+                  >
+                    <rect x="104" y="42" width="42" height="9" rx="3" />
+                    <rect x="104" y="55" width="42" height="9" rx="3" />
+                    <rect x="104" y="68" width="42" height="9" rx="3" />
+                    <rect x="104" y="81" width="42" height="9" rx="3" />
+                  </g>
+                  <path
+                    d="M146 66 H166"
+                    stroke="#FF5470"
+                    stroke-opacity=".4"
+                    stroke-width="1.3"
+                    stroke-dasharray="4 4"
+                  />
+                  <rect
+                    x="166"
+                    y="50"
+                    width="22"
+                    height="32"
+                    rx="4"
+                    fill="none"
+                    stroke="#FF5470"
+                    stroke-opacity=".5"
+                    stroke-width="1.3"
+                    stroke-dasharray="4 3"
+                  />
+                  <path
+                    d="M172 62 l10 10 M182 62 l-10 10"
+                    stroke="#FF5470"
+                    stroke-opacity=".55"
+                    stroke-width="1.3"
+                  />
+                  <text
+                    x="125"
+                    y="34"
+                    text-anchor="middle"
+                    font-family="Chakra Petch, sans-serif"
+                    font-size="8"
+                    fill="#6B87A6"
+                    letter-spacing="2"
+                  >
+                    SCHEMAS
+                  </text>
+                </svg>
+              </div>
+              <h3>203.0.113.70</h3>
+              <p class="actor-ip">3306/tcp · MySQL 8.0.32</p>
+              <div class="lamp-block">
+                <p class="meter-label">
+                  <i class="lamp" id="target-lamp"></i
+                  ><strong id="target-state">IDLE</strong>
+                </p>
+                <p class="actor-why" id="target-text">
+                  Listening on 3306. No session authenticated.
+                </p>
+                <p class="actor-log" id="target-log">log: —</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="scene-lab" id="scene-lab" aria-label="Blueprint controls">
+            <span class="lab-title"
+              ><svg class="icon"><use href="#i-cam" /></svg>Scene lab</span
+            >
+            <label class="lab-ctl"
+              >Glow<input
+                type="range"
+                id="lab-glow"
+                min="0"
+                max="2"
+                step="0.05"
+                value="1"
+              /><output id="lab-glow-v">1.00</output></label
+            >
+            <label class="lab-ctl"
+              >Dust<input
+                type="range"
+                id="lab-dust"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0.7"
+              /><output id="lab-dust-v">70%</output></label
+            >
+            <label class="lab-ctl"
+              >Light<input
+                type="range"
+                id="lab-light"
+                min="0.3"
+                max="2"
+                step="0.05"
+                value="1"
+              /><output id="lab-light-v">1.00</output></label
+            >
+            <label class="lab-ctl"
+              >Zoom<input
+                type="range"
+                id="lab-zoom"
+                min="0.6"
+                max="1.8"
+                step="0.02"
+                value="1"
+              /><output id="lab-zoom-v">1.00×</output></label
+            >
+            <button
+              class="switch"
+              id="lab-grid"
+              role="switch"
+              aria-checked="true"
+            >
+              <span class="knob"></span><span class="sw-txt">Grid</span>
+            </button>
+            <button
+              class="switch"
+              id="lab-xray"
+              role="switch"
+              aria-checked="false"
+            >
+              <span class="knob"></span><span class="sw-txt">X-ray</span>
+            </button>
+            <button class="btn lab-btn" id="lab-reset">
+              <svg class="icon"><use href="#i-replay" /></svg>Reset view
+            </button>
+            <button class="btn lab-btn" id="lab-shot">
+              <svg class="icon"><use href="#i-download" /></svg>Snapshot
+            </button>
+          </div>
+        </section>
+
+        <!-- session board -->
+        <section aria-label="Session board">
+          <div class="my-head reveal">
+            <p class="kicker">
+              <svg class="icon"><use href="#i-db" /></svg>Session board
+            </p>
+            <h2>What the handshake settled</h2>
+            <span class="chip my-count" id="session-count">0 / 4 known</span>
+          </div>
+          <div class="session" id="session">
+            <article class="ss" data-ss="0" style="--sc: #2d7dff">
+              <span class="ss-k">Service</span><code class="ss-v">—</code>
+              <p class="ss-n">
+                Version arrives in the greeting, before any login.
+              </p>
+            </article>
+            <article class="ss" data-ss="1" style="--sc: #ffc24d">
+              <span class="ss-k">Auth plugin</span><code class="ss-v">—</code>
+              <p class="ss-n">
+                How the password is checked. MySQL 8 prefers SHA-2.
+              </p>
+            </article>
+            <article class="ss" data-ss="2" style="--sc: #46f2a6">
+              <span class="ss-k">Transport</span><code class="ss-v">—</code>
+              <p class="ss-n">We refused to continue without encryption.</p>
+            </article>
+            <article class="ss" data-ss="3" style="--sc: #9d7bff">
+              <span class="ss-k">Account scope</span><code class="ss-v">—</code>
+              <p class="ss-n">
+                A read-only test account the client issued for this test.
+              </p>
+            </article>
+          </div>
+
+          <div class="browser reveal" id="browser">
+            <div class="b-head">
+              <strong
+                ><span class="term" data-term="schema">Schema</span>
+                browser</strong
+              >
+              <span>203.0.113.70 · pentest_ro · counts only</span>
+              <span class="chip" id="table-count">0 / 9 tables</span>
+              <button type="button" class="btn b-copy" id="browser-copy">
+                <svg class="icon"><use href="#i-copy" /></svg>Copy schema map
+              </button>
+            </div>
+            <div class="b-tools">
+              <label class="b-search">
+                <svg class="icon"><use href="#i-search" /></svg>
+                <input
+                  id="browser-search"
+                  type="search"
+                  placeholder="Filter schemas or tables…"
+                  aria-label="Filter schemas and tables"
+                  autocomplete="off"
+                />
+              </label>
+              <span class="b-hint"
+                >click a schema to fold it · click a table to jump there</span
+              >
+            </div>
+            <div class="b-body" id="browser-body"></div>
+            <p class="b-warn">
+              <svg class="icon"><use href="#i-shield" /></svg>
+              <span
+                ><strong>Shape and counts, never contents.</strong> Row numbers
+                come from <code>information_schema</code> estimates. No
+                <code>SELECT *</code> was run, no customer record was read, and
+                no password hash was selected.</span
+              >
+            </p>
+          </div>
+
+          <div class="shape reveal" id="shape">
+            <div class="b-head">
+              <strong
+                >Column shape ·
+                <span class="term" data-term="describe">DESCRIBE</span>
+                acme_crm.customers</strong
+              >
+              <span class="chip" id="col-count">0 / 6 columns</span>
+            </div>
+            <div class="col-row head" aria-hidden="true">
+              <span>Column</span><span>Type</span><span>Key</span>
+            </div>
+            <div id="shape-body"></div>
+          </div>
+
+          <div class="fuses" id="fuses">
+            <article class="fuse" data-fuse="0" style="--fc: #46f2a6">
+              <div class="fu-top">
+                <i class="fu-lamp"></i><code>secure_file_priv</code
+                ><span class="fu-verdict">—</span>
+              </div>
+              <code class="fu-val">—</code>
+              <p class="fu-note">
+                If empty, <code>LOAD_FILE</code> and
+                <code>INTO OUTFILE</code> can touch any path the server can
+                reach.
+              </p>
+            </article>
+            <article class="fuse" data-fuse="1" style="--fc: #46f2a6">
+              <div class="fu-top">
+                <i class="fu-lamp"></i><code>local_infile</code
+                ><span class="fu-verdict">—</span>
+              </div>
+              <code class="fu-val">—</code>
+              <p class="fu-note">
+                If ON, a rogue server can ask your client to upload local files.
+                Keep it OFF.
+              </p>
+            </article>
+            <article class="fuse" data-fuse="2" style="--fc: #46f2a6">
+              <div class="fu-top">
+                <i class="fu-lamp"></i><code>FILE privilege</code
+                ><span class="fu-verdict">—</span>
+              </div>
+              <code class="fu-val">—</code>
+              <p class="fu-note">
+                Server-side file read and write. An app or test account should
+                never hold it.
+              </p>
+            </article>
+          </div>
+
+          <div class="accounts reveal" id="accounts">
+            <div class="b-head">
+              <strong
+                >Accounts ·
+                <span class="term" data-term="mysqlschema"
+                  >mysql.user</span
+                ></strong
+              >
+              <span
+                >user · host · plugin — hashes deliberately not selected</span
+              >
+              <span class="chip" id="acct-count">0 / 3 rows</span>
+            </div>
+            <div class="ac-row head" aria-hidden="true">
+              <span>User</span><span>Host</span><span>Plugin</span>
+            </div>
+            <div id="acct-body"></div>
+          </div>
+
+          <div class="reports" id="reports">
+            <article class="report" data-report="0">
+              <div class="rp-top">
+                <span class="rp-id">F-01</span
+                ><span class="sev high">High</span>
+              </div>
+              <h3>Test account can read the mysql system schema</h3>
+              <p class="rp-line">
+                <b>Evidence:</b>
+                <code>SELECT user,host,plugin FROM mysql.user</code> succeeded
+                as <code>pentest_ro</code>. The same grant would expose
+                <code>authentication_string</code> password hashes.
+              </p>
+              <p class="rp-line">
+                <b>Fix:</b> revoke <code>SELECT</code> on <code>mysql.*</code>,
+                grant only the application schema, and re-issue the test account
+                with least privilege.
+              </p>
+              <button type="button" class="btn rp-copy">
+                <svg class="icon"><use href="#i-copy" /></svg>Copy finding
+              </button>
+            </article>
+            <article class="report" data-report="1">
+              <div class="rp-top">
+                <span class="rp-id">F-02</span
+                ><span class="sev medium">Medium</span>
+              </div>
+              <h3>Legacy auth plugin and internal host pattern disclosed</h3>
+              <p class="rp-line">
+                <b>Evidence:</b> <code>app@10.20.0.%</code> still uses
+                <code>mysql_native_password</code>; <code>datadir</code> returns
+                <code>/var/lib/mysql/</code> and the greeting exposes build
+                <code>8.0.32</code>.
+              </p>
+              <p class="rp-line">
+                <b>Fix:</b> migrate the app account to
+                <code>caching_sha2_password</code>, narrow the host wildcard,
+                and suppress version detail at the perimeter.
+              </p>
+              <button type="button" class="btn rp-copy">
+                <svg class="icon"><use href="#i-copy" /></svg>Copy finding
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <section
+          class="feed-wrap reveal"
+          style="--d: 0.16s"
+          aria-label="Mission log"
+        >
+          <div class="sec-head">
+            <h2>Mission log</h2>
+            <span class="sec-note">click a line to jump there</span>
+          </div>
+          <ol id="feed" class="feed"></ol>
+        </section>
+
+        <section id="study" aria-label="Study guide">
+          <div class="sec-head reveal">
+            <p class="kicker">Field guide</p>
+            <h2>Six things a database tells you</h2>
+          </div>
+          <div class="principle-cards">
+            <article class="p-card reveal" style="--d: 0s">
+              <span class="p-chip">Greeting</span>
+              <h3>It speaks before you do</h3>
+              <p>
+                The
+                <button class="term" data-term="handshake">handshake</button>
+                carries the version and a random
+                <button class="term" data-term="salt">salt</button> — no
+                credentials needed.
+              </p>
+              <p class="hook">Hook: connect, and read the name plate.</p>
+              <code class="example"
+                >nmap -sV -p3306 203.0.113.70 → MySQL 8.0.32</code
+              >
+            </article>
+            <article class="p-card reveal" style="--d: 0.05s">
+              <span class="p-chip">Auth</span>
+              <h3>Plugin decides the strength</h3>
+              <p>
+                <button class="term" data-term="cachingsha2">
+                  caching_sha2_password
+                </button>
+                is modern.
+                <button class="term" data-term="nativepassword">
+                  mysql_native_password
+                </button>
+                is legacy SHA-1.
+              </p>
+              <p class="hook">Hook: the mechanism is the finding.</p>
+              <code class="example"
+                >SELECT user,host,plugin FROM mysql.user</code
+              >
+            </article>
+            <article class="p-card reveal" style="--d: 0.1s">
+              <span class="p-chip">Guest door</span>
+              <h3>Empty password is critical</h3>
+              <p>
+                An
+                <button class="term" data-term="emptypassword">
+                  empty password
+                </button>
+                on <code>root</code> is game over. Test it once, then stop.
+              </p>
+              <p class="hook">Hook: refused is the answer you want.</p>
+              <code class="example"
+                >nmap -p3306 --script mysql-empty-password …</code
+              >
+            </article>
+            <article class="p-card reveal" style="--d: 0.15s">
+              <span class="p-chip">Metadata</span>
+              <h3>information_schema is the map</h3>
+              <p>
+                <button class="term" data-term="informationschema">
+                  information_schema
+                </button>
+                describes every schema, table and column — without touching a
+                single row.
+              </p>
+              <p class="hook">Hook: the catalogue, not the library.</p>
+              <code class="example"
+                >SELECT table_name,table_rows FROM
+                information_schema.tables</code
+              >
+            </article>
+            <article class="p-card reveal" style="--d: 0.2s">
+              <span class="p-chip">Boundary</span>
+              <h3>Counts are not contents</h3>
+              <p>
+                <button class="term" data-term="rowcount">table_rows</button> is
+                an estimate. <code>SELECT *</code> is collection and needs its
+                own authorization.
+              </p>
+              <p class="hook">Hook: how many, never who.</p>
+              <code class="example"
+                >customers ≈ 18,420 rows — zero rows read</code
+              >
+            </article>
+            <article class="p-card reveal" style="--d: 0.25s">
+              <span class="p-chip">File door</span>
+              <h3>Three fuses decide everything</h3>
+              <p>
+                <button class="term" data-term="securefilepriv">
+                  secure_file_priv</button
+                >,
+                <button class="term" data-term="localinfile">
+                  local_infile
+                </button>
+                and <button class="term" data-term="filepriv">FILE</button> gate
+                <button class="term" data-term="loadfile">LOAD_FILE</button> and
+                <button class="term" data-term="intooutfile">
+                  INTO OUTFILE</button
+                >.
+              </p>
+              <p class="hook">Hook: read the fuses, never flip them.</p>
+              <code class="example"
+                >secure_file_priv=/var/lib/mysql-files/ · local_infile=OFF</code
+              >
+            </article>
+          </div>
+
+          <div class="notes reveal">
+            <div class="sec-head"><h2>Field notes</h2></div>
+            <ol>
+              <li>
+                <span class="num">1</span>
+                <p>
+                  Always add <code>--ssl-mode=REQUIRED</code>. Without it the
+                  client happily falls back to cleartext and your own
+                  credentials become someone else's capture.
+                </p>
+              </li>
+              <li>
+                <span class="num">2</span>
+                <p>
+                  Four schemas are built in: <code>information_schema</code>,
+                  <code>mysql</code>, <code>performance_schema</code>,
+                  <code>sys</code>. Anything else is the application — that is
+                  where the business lives.
+                </p>
+              </li>
+              <li>
+                <span class="num">3</span>
+                <p>
+                  <code>table_rows</code> in <code>information_schema</code> is
+                  an <em>estimate</em> for InnoDB. Report it as approximate,
+                  never as an exact record count.
+                </p>
+              </li>
+              <li>
+                <span class="num">4</span>
+                <p>
+                  Reading <code>mysql.user</code> means you could read password
+                  hashes. Note the capability, do not exercise it — and tell the
+                  <button class="term" data-term="dba">DBA</button> the same
+                  day.
+                </p>
+              </li>
+              <li>
+                <span class="num">5</span>
+                <p>
+                  <button class="term" data-term="udf">UDF</button> loading,
+                  <code>INTO OUTFILE</code> webshells and brute force are
+                  exploitation, not footprinting. Each needs separate written
+                  authorization.
+                </p>
+              </li>
+            </ol>
+          </div>
+
+          <div class="recall reveal">
+            <span>GREETING</span><i>→</i><span>AUTH</span><i>→</i
+            ><span>SCHEMAS</span><i>→</i><span>SHAPE</span><i>→</i
+            ><span>REPORT</span>
+          </div>
+
+          <div class="quiz reveal" id="quiz">
+            <div class="sec-head">
+              <h2>Checkpoint</h2>
+              <span class="chip score" id="quiz-score">0 / 2</span>
+            </div>
+            <div class="q" data-correct="B">
+              <p class="q-text">
+                1 · Your read-only test account can run
+                <code>SELECT … FROM mysql.user</code>. What is the correct move?
+              </p>
+              <div class="q-opts">
+                <button type="button" data-opt="A">
+                  <b>A</b>Select <code>authentication_string</code> and crack
+                  the hashes offline.
+                </button>
+                <button type="button" data-opt="B">
+                  <b>B</b>Record that the grant is too broad, stop selecting
+                  from that table, and report it.
+                </button>
+                <button type="button" data-opt="C">
+                  <b>C</b>Create a new admin account so you can finish the test
+                  faster.
+                </button>
+                <button type="button" data-opt="D">
+                  <b>D</b>Nothing — read-only access is always fine.
+                </button>
+              </div>
+              <p class="q-why" hidden>
+                The grant itself is the finding. Hashes are credentials, and
+                creating accounts changes the client's system. Capability
+                observed is enough; exercising it is a different engagement.
+              </p>
+            </div>
+            <div class="q" data-correct="C">
+              <p class="q-text">
+                2 · <code>secure_file_priv</code> is empty and the account holds
+                <code>FILE</code>. What does that enable?
+              </p>
+              <div class="q-opts">
+                <button type="button" data-opt="A">
+                  <b>A</b>Nothing extra — it only affects backups.
+                </button>
+                <button type="button" data-opt="B">
+                  <b>B</b>Faster queries, because files are cached.
+                </button>
+                <button type="button" data-opt="C">
+                  <b>C</b>Reading server files with <code>LOAD_FILE</code> and
+                  writing them with <code>INTO OUTFILE</code> — a webshell path.
+                </button>
+                <button type="button" data-opt="D">
+                  <b>D</b>It forces TLS on every connection.
+                </button>
+              </div>
+              <p class="q-why" hidden>
+                Empty means unrestricted. With
+                <button class="term" data-term="filepriv">FILE</button> the
+                database can read and write the server's disk — report it as
+                critical, and never write a file to prove it.
+              </p>
+            </div>
+            <button type="button" class="btn" id="quiz-reset">
+              <svg class="icon"><use href="#i-replay" /></svg>Reset checkpoint
+            </button>
+          </div>
+
+          <div class="rule reveal" id="rule-banner">
+            <p class="kicker">
+              <svg class="icon"><use href="#i-shield" /></svg>Pentester rule #13
+            </p>
+            <p>
+              <strong>Read the shape, never the rows.</strong> Schemas, columns
+              and counts prove the exposure. Customer records, password hashes
+              and server files belong to the client — leave them where they are.
+            </p>
+          </div>
+        </section>
+
+        <section class="pager reveal" aria-label="Lesson navigation">
+          <a href="snmp.html" class="next-card prev">
+            <div>
+              <p class="kicker">Back · Lesson 12</p>
+              <h3>SNMP</h3>
+              <p>Where one word opened a whole tree.</p>
+            </div>
+            <span class="chip"
+              ><svg class="icon"><use href="#i-prev" /></svg>Review</span
+            >
+          </a>
+          <a href="#" id="next-lesson" class="next-card locked">
+            <div>
+              <p class="kicker">Up next · Lesson 14</p>
+              <h3>MSSQL</h3>
+              <p>
+                Microsoft SQL Server: 1433, the browser service on 1434, and
+                Windows auth.
+              </p>
+            </div>
+            <span class="chip lock-chip"
+              ><svg class="icon"><use href="#i-lock" /></svg>In the lab</span
+            >
+          </a>
+        </section>
+
+        <footer class="ethics">
+          <svg class="icon"><use href="#i-shield" /></svg>
+          <p>
+            All traffic, schemas, accounts and counts on this page are
+            <strong>fictional and simulated</strong>, using documentation IPs
+            (203.0.113.x). No customer row, password hash or server file was
+            read; nothing was written. Never test real systems without
+            <strong>written permission</strong>.
+          </p>
+        </footer>
+      </div>
+    </main>
+
+    <section id="deck" aria-label="Playback controls">
+      <div class="deck-inner">
+        <div class="transport">
+          <button
+            id="btn-prev"
+            class="btn-icon"
+            aria-label="Previous step"
+            data-tip="Previous step"
+          >
+            <svg class="icon"><use href="#i-prev" /></svg>
+          </button>
+          <button id="btn-play" class="btn-play" aria-label="Play">
+            <svg class="icon"><use id="play-icon" href="#i-play" /></svg>
+          </button>
+          <button
+            id="btn-stop"
+            class="btn-icon"
+            aria-label="Stop and reset"
+            data-tip="Stop"
+          >
+            <svg class="icon"><use href="#i-stop" /></svg>
+          </button>
+          <button
+            id="btn-next"
+            class="btn-icon"
+            aria-label="Next step"
+            data-tip="Next step"
+          >
+            <svg class="icon"><use href="#i-next" /></svg>
+          </button>
+        </div>
+        <div class="step-info">
+          <span id="step-chip">01/10</span><span id="step-title">Briefing</span>
+        </div>
+        <div class="scrub">
+          <input
+            id="scrubber"
+            type="range"
+            min="0"
+            max="81"
+            step="0.1"
+            value="0"
+            aria-label="Timeline scrubber"
+          />
+          <span id="time">00:00 / 01:21</span>
+        </div>
+        <label class="speed"
+          >Speed
+          <select id="speed" aria-label="Playback speed">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <div class="switches">
+          <button
+            class="switch"
+            id="sw-labels"
+            role="switch"
+            aria-checked="true"
+            data-tip="Node and packet labels"
+          >
+            <span class="knob"></span><span class="sw-txt">Labels</span>
+          </button>
+          <button
+            class="switch"
+            id="sw-trails"
+            role="switch"
+            aria-checked="true"
+            data-tip="Packet trails"
+          >
+            <span class="knob"></span><span class="sw-txt">Trails</span>
+          </button>
+          <button
+            class="switch"
+            id="sw-drift"
+            role="switch"
+            aria-checked="true"
+            data-tip="Ambient life: dust, float, shimmer"
+          >
+            <span class="knob"></span><span class="sw-txt">Drift</span>
+          </button>
+          <button
+            class="switch"
+            id="sw-orbit"
+            role="switch"
+            aria-checked="false"
+            data-tip="Slow camera turntable (off by default)"
+          >
+            <span class="knob"></span><span class="sw-txt">Orbit</span>
+          </button>
+        </div>
+        <div class="seg" role="group" aria-label="Render quality">
+          <button id="q-high" class="on" aria-pressed="true">High</button
+          ><button id="q-eco" aria-pressed="false">Eco</button>
+        </div>
+      </div>
+    </section>
+
+    <noscript
+      ><div class="noscript">
+        TRACE needs JavaScript for the 3D simulation. The lesson text above
+        remains readable.
+      </div></noscript
+    >
+    <script>
+      setTimeout(function () {
+        if (!window.__TRACE_READY) {
+          var b = document.getElementById("boot-error");
+          if (b) b.hidden = false;
+        }
+      }, 3000);
+    </script>
+    <script type="module" src="../js/lessons/mysql.js"></script>
+  </body>
+</html>
