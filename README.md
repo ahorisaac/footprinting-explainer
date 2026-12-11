@@ -1,6 +1,6 @@
 # TRACE — Footprinting Explainer
 
-Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Domain Information** · **04 Cloud Resources** · **05 Staff** · **06 FTP** · **07 SMB** · **08 NFS** · **09 DNS** · **10 SMTP** · **11 IMAP / POP3**.
+Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Domain Information** · **04 Cloud Resources** · **05 Staff** · **06 FTP** · **07 SMB** · **08 NFS** · **09 DNS** · **10 SMTP** · **11 IMAP / POP3** · **12 SNMP**.
 
 ## Run
 
@@ -8,7 +8,7 @@ Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Do
 
 ## Language rule
 
-Every abbreviation **expands first, then explains**: `IMAP — Internet Message Access Protocol. …`.
+Every abbreviation **expands first, then explains**: `SNMP — Simple Network Management Protocol. …`.
 Page titles and jargon section headings are hoverable (`.term[data-term]`), and each lesson prints
 the expansion in plain text under the H1 so meaning never depends on hover alone.
 
@@ -21,17 +21,17 @@ the expansion in plain text under the H1 so meaning never depends on hover alone
 
 ## Scenes
 
-`edge` · `tower` · `domain` · `cloud` · `staff` · `ftp` · `smb` · `nfs` · `dns` · `smtp` · `mail`
-(four-port panel, a capability plate that flips from LOGINDISABLED to AUTH after STARTTLS,
-a server message store, and a client copy that shows what POP3 removes).
+`edge` · `tower` · `domain` · `cloud` · `staff` · `ftp` · `smb` · `nfs` · `dns` · `smtp` · `mail` · `snmp`
+(a community-string gate, an OID tree that grows branch by branch as the walk descends,
+and a trap listener that receives unsolicited traffic on 162).
 
 ## Add a lesson
 
-1. Copy `pages/imap-pop3.html` → `pages/<slug>.html`.
+1. Copy `pages/snmp.html` → `pages/<slug>.html`.
 2. Add `css/<slug>.css` + `js/lessons/<slug>.js`.
 3. Give the item an `href` in `js/core/nav.js`. Sidebar, progress and pager update themselves.
 
 ## Ethics
 
 Simulated traffic only · documentation IPs 203.0.113.x.
-Lesson 11 reads capabilities and certificates. It logs in as no one, opens no mailbox and retrieves no message.
+Lesson 12 reads the MIB. It never issues `snmpset`, never changes a device, and downloads no configuration.
