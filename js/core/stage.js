@@ -1,5 +1,7 @@
-/* Live Blueprint v13 — Three.js stage + graceful SVG fallback.
-   Scenes: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns · smtp · mail · snmp · mysql.
+/* Live Blueprint v13 — shared Three.js stage + graceful SVG fallback.
+   Scenes 01–13: edge · tower · domain · cloud · staff · ftp · smb · nfs · dns · smtp · mail · snmp · mysql.
+   Lesson 14 (MSSQL) ships its own module: js/core/stage-mssql.js — same API, isolated scene.
+
    One rAF loop. Every visual is a pure function of timeline T (scrub-safe).
    Drift = ambient life (on). Orbit = camera spin (off). Playback is user-started. */
 
@@ -61,7 +63,7 @@ export const BRANCHES = [
   { id: "host", short: "host", color: C.violet },
 ];
 
-/* Anchor tables first: SCENES reads them while building labels. */
+/* Anchor tables are declared before SCENES: it reads them while building labels. */
 const A_STAFF = {
   lead: [5.4, 4.6, -0.4],
   ops: [3.2, 2.8, 0.2],
@@ -101,6 +103,7 @@ const A_SNMP = {
 };
 
 const SCENES = {
+  /* 01 — Enumeration Principles */
   edge: {
     cam: [0, 7.2, 16.5],
     tgt: [0.6, 1.8, 0],
@@ -119,6 +122,7 @@ const SCENES = {
       { id: "ghost", p: [8.8, 2.6, -1.9], t: "UNSEEN", c: C.dim, minor: true },
     ],
   },
+  /* 02 — Enumeration Methodology */
   tower: {
     cam: [0.5, 7.6, 16.8],
     tgt: [1.2, 3.2, 0],
@@ -146,6 +150,7 @@ const SCENES = {
       })),
     ],
   },
+  /* 03 — Domain Information */
   domain: {
     cam: [0, 7.0, 18.2],
     tgt: [1.0, 3.8, 0],
@@ -189,6 +194,7 @@ const SCENES = {
       }),
     ],
   },
+  /* 04 — Cloud Resources */
   cloud: {
     cam: [0.4, 7.2, 18.6],
     tgt: [1.6, 3.2, 0],
@@ -239,6 +245,7 @@ const SCENES = {
       },
     ],
   },
+  /* 05 — Staff */
   staff: {
     cam: [0.4, 7.0, 18.4],
     tgt: [1.6, 3.4, 0],
@@ -281,6 +288,7 @@ const SCENES = {
       }),
     ],
   },
+  /* 06 — FTP */
   ftp: {
     cam: [0.6, 6.6, 17.4],
     tgt: [1.4, 2.6, 0],
@@ -326,6 +334,7 @@ const SCENES = {
       },
     ],
   },
+  /* 07 — SMB */
   smb: {
     cam: [0.4, 7.0, 18.0],
     tgt: [1.6, 3.2, 0],
@@ -363,6 +372,7 @@ const SCENES = {
       }),
     ],
   },
+  /* 08 — NFS */
   nfs: {
     cam: [0.4, 7.2, 18.4],
     tgt: [1.6, 3.3, 0],
@@ -406,6 +416,7 @@ const SCENES = {
       }),
     ],
   },
+  /* 09 — DNS as a host service */
   dns: {
     cam: [0.4, 7.0, 18.2],
     tgt: [1.6, 3.2, 0],
@@ -452,6 +463,7 @@ const SCENES = {
       },
     ],
   },
+  /* 10 — SMTP */
   smtp: {
     cam: [0.4, 7.2, 18.4],
     tgt: [1.6, 3.3, 0],
@@ -501,6 +513,7 @@ const SCENES = {
       },
     ],
   },
+  /* 11 — IMAP / POP3 */
   mail: {
     cam: [0.2, 7.2, 18.6],
     tgt: [1.2, 3.3, 0],
@@ -562,6 +575,7 @@ const SCENES = {
       },
     ],
   },
+  /* 12 — SNMP */
   snmp: {
     cam: [0.2, 7.4, 19.0],
     tgt: [1.2, 3.8, 0],
@@ -612,6 +626,7 @@ const SCENES = {
       },
     ],
   },
+  /* 13 — MySQL */
   mysql: {
     cam: [0.2, 7.2, 18.8],
     tgt: [1.2, 3.4, 0],
@@ -620,8 +635,8 @@ const SCENES = {
       fw: [-1.2, 1.7, 1.0],
       db: [6.4, 1.6, 1.2],
       greet: [6.4, 4.4, -0.6],
-      gate: [1.4, 2.8, 1.6],
-      schemas: [3.4, 5.2, -0.5],
+      gate: [1.4, 2.6, 1.7],
+      schemas: [3.6, 5.4, -0.6],
       tables: [8.8, 4.6, -0.6],
       fuses: [4.4, 2.2, 2.0],
       fs: [9.6, 1.4, -1.6],
@@ -639,14 +654,14 @@ const SCENES = {
       },
       {
         id: "gate",
-        p: [1.4, 3.7, 1.6],
+        p: [1.4, 3.5, 1.7],
         t: "AUTH GATE",
         c: C.amber,
         my: "gate",
       },
       {
         id: "schemas",
-        p: [3.4, 6.4, -0.5],
+        p: [3.6, 6.6, -0.6],
         t: "SCHEMAS",
         c: C.cyan,
         my: "schemas",
@@ -787,15 +802,10 @@ function ctrl(from, to, A) {
       [p0[0] + 3.6, p0[1] + 3.2, p0[2] - 0.5],
       [p3[0] - 2.6, p3[1] + 1.2, p3[2] + 0.3],
     ];
-  if (to === "root")
+  if (to === "root" || to === "schemas")
     return [
-      [p0[0] + 3.4, p0[1] + 2.4, p0[2] - 0.4],
+      [p0[0] + 3.4, p0[1] + 3.2, p0[2] - 0.5],
       [p3[0] - 2.4, p3[1] + 1.0, p3[2] + 0.3],
-    ];
-  if (to === "schemas")
-    return [
-      [p0[0] + 3.2, p0[1] + 3.4, p0[2] - 0.5],
-      [p3[0] - 2.2, p3[1] + 1.0, p3[2] + 0.3],
     ];
   if (["sys", "ifc", "ip", "tcp", "host"].includes(to))
     return [
@@ -931,14 +941,17 @@ export async function createStage(mount, labelsEl, events, opts = {}) {
 /* ============================== 3D ============================== */
 function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   const { scene: sceneName, reduced } = opts;
-  const S = SCENES[sceneName],
+  const S = SCENES[sceneName] || SCENES.edge,
     A = S.anchors;
+
   const revealAt = opts.revealAt || [],
     leafAt = opts.leafAt || {},
     assetAt = opts.assetAt || {};
   const personAt = opts.personAt || {},
     shareAt = opts.shareAt || {},
     permAt = opts.permAt || {};
+  const exportAt = opts.exportAt || {},
+    branchAt = opts.branchAt || {};
   const shellAt = opts.shellAt ?? null,
     rootAt = opts.rootAt ?? null,
     cloudAt = opts.cloudAt ?? null;
@@ -953,7 +966,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     signAt = opts.signAt ?? null,
     domainAt = opts.domainAt ?? null;
   const rpcAt = opts.rpcAt ?? null,
-    exportAt = opts.exportAt || {},
     mountAt = opts.mountAt ?? null;
   const uidAt = opts.uidAt ?? null,
     squashAt = opts.squashAt ?? null;
@@ -974,14 +986,13 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     capsAt = opts.capsAt ?? null;
   const agentAt = opts.agentAt ?? null,
     communityAt = opts.communityAt ?? null;
-  const branchAt = opts.branchAt || {},
-    writeAt = opts.writeAt ?? null,
+  const writeAt = opts.writeAt ?? null,
     trapAt = opts.trapAt ?? null;
   const greetAt = opts.greetAt ?? null,
-    authAt = opts.authAt ?? null,
-    schemasAt = opts.schemasAt ?? null;
-  const tablesAt = opts.tablesAt ?? null,
-    fusesAt = opts.fusesAt ?? null,
+    authAt = opts.authAt ?? null;
+  const schemasAt = opts.schemasAt ?? null,
+    tablesAt = opts.tablesAt ?? null;
+  const fusesAt = opts.fusesAt ?? null,
     fsAt = opts.fsAt ?? null;
 
   const envOf = (wins) => (T) => {
@@ -1045,6 +1056,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   scene.add(fill);
   const L0 = { hemi: 0.95, key: 1.9, rim: 2.1, fill: 1.0 };
 
+  /* ---------- shared material / geometry helpers ---------- */
   const solidMats = [],
     glowMats = [];
   const blueprint = () => {
@@ -1164,6 +1176,31 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     disc(pos[0], pos[2], color, w * 1.1, 0.18);
     return { mat, edge: e.material, face: face.material, glow, mesh: plate };
   };
+  const plateFace = (plate, w, h, txt, sub, col) => {
+    const f = new THREE.Mesh(
+      new THREE.PlaneGeometry(w * 0.94, h * 0.84),
+      new THREE.MeshBasicMaterial({
+        map: plateTex(w, h, (g, cw, ch) => {
+          g.fillStyle = "#061420";
+          g.fillRect(0, 0, cw, ch);
+          g.strokeStyle = col;
+          g.lineWidth = 3;
+          g.strokeRect(4, 4, cw - 8, ch - 8);
+          g.font = "600 30px monospace";
+          g.fillStyle = col;
+          g.fillText(txt, 18, ch * 0.44);
+          g.font = "18px monospace";
+          g.fillStyle = "#8FA9C4";
+          g.fillText(sub, 18, ch * 0.8);
+        }),
+        transparent: true,
+        opacity: 0.08,
+      }),
+    );
+    f.position.z = 0.07;
+    plate.add(f);
+    return f.material;
+  };
   const folder = (pos, color) => {
     const mat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -1213,8 +1250,156 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     disc(pos[0], pos[2], color, 2.8, 0.2);
     return { group, plates, glow, baseY: pos[1] };
   };
+  const panel = (pos, color, w, lamps, dimLamps = []) => {
+    const g = new THREE.Group();
+    g.position.set(...pos);
+    const mat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: color,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.5), mat);
+    const e = edges(box, color, 0.2);
+    g.add(box);
+    const lm = lamps.map(([x, col]) => {
+      const m = new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 0.1,
+      });
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), m);
+      dot.position.set(x, -0.2, 0.28);
+      g.add(dot);
+      return m;
+    });
+    scene.add(g);
+    const glow = sprite(color, w + 0.4, 0.5);
+    glow.position.set(...pos);
+    ring(pos[0], 0.05, pos[2], w * 0.55, color);
+    disc(pos[0], pos[2], color, w * 1.2, 0.2);
+    return {
+      mat,
+      edge: e.material,
+      glow,
+      mesh: g,
+      lamps: lm,
+      dimLamps,
+      baseY: pos[1],
+    };
+  };
+  const gateRing = (pos, color, r = 0.58, tube = 0.14) => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: C.panel,
+      roughness: 0.4,
+      metalness: 0.35,
+      emissive: color,
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.08,
+    });
+    const mesh = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 32), mat);
+    mesh.position.set(...pos);
+    mesh.rotation.y = 0.5;
+    const e = edges(mesh, color, 0.2);
+    scene.add(mesh);
+    const glow = sprite(color, r * 3.6, 0.5);
+    glow.position.set(...pos);
+    ring(pos[0], 0.05, pos[2], r * 1.7, color);
+    disc(pos[0], pos[2], color, r * 4.3, 0.2);
+    return { mat, edge: e.material, glow, mesh };
+  };
+  const channel = (a, b, lift, color) => {
+    const N = 28,
+      arr = new Float32Array(N * 3);
+    for (let k = 0; k < N; k++) {
+      const t = k / (N - 1);
+      arr[k * 3] = a[0] + (b[0] - a[0]) * t;
+      arr[k * 3 + 1] = a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * lift;
+      arr[k * 3 + 2] = a[2] + (b[2] - a[2]) * t;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+    const line = new THREE.Line(
+      g,
+      new THREE.LineDashedMaterial({
+        color,
+        transparent: true,
+        opacity: 0,
+        dashSize: 0.26,
+        gapSize: 0.16,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    line.computeLineDistances();
+    line.frustumCulled = false;
+    scene.add(line);
+    return { line, N };
+  };
+  const twig = (a, b, color, bow = 0.22) => {
+    const N = 22,
+      arr = new Float32Array(N * 3);
+    for (let k = 0; k < N; k++) {
+      const t = k / (N - 1);
+      arr[k * 3] = a[0] + (b[0] - a[0]) * t;
+      arr[k * 3 + 1] = a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * bow;
+      arr[k * 3 + 2] = a[2] + (b[2] - a[2]) * t;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+    const line = new THREE.Line(
+      g,
+      new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.06,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    line.frustumCulled = false;
+    scene.add(line);
+    return { line, N };
+  };
+  const serverTower = (pos, color) => {
+    const g = new THREE.Group();
+    g.position.set(pos[0], 0, pos[2]);
+    const mat = blueprint();
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 1.2), mat);
+    t.position.y = 1.2;
+    const e = edges(t, color, 0.7);
+    g.add(t);
+    const leds = [];
+    [0.65, 1.2, 1.75].forEach((y) => {
+      const slot = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 0.09, 0.03),
+        new THREE.MeshBasicMaterial({ color: 0x2a5a7a }),
+      );
+      slot.position.set(0, y, 0.61);
+      g.add(slot);
+      const led = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 12, 10),
+        new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.9,
+        }),
+      );
+      led.position.set(0.5, y, 0.62);
+      g.add(led);
+      leds.push(led);
+    });
+    scene.add(g);
+    disc(pos[0], pos[2], color, 3.4, 0.32);
+    ring(pos[0], 0.03, pos[2], 1.3, color);
+    return { group: g, edge: e, mat, leds };
+  };
 
-  /* environment */
+  /* ---------- environment ---------- */
   (() => {
     const cv = document.createElement("canvas");
     cv.width = 8;
@@ -1280,7 +1465,90 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     dust.push(p);
   });
 
-  /* pentester workstation */
+  /* ---------- pentester workstation ---------- */
+  const SCREENS = {
+    snmp: [
+      ["➜ onesixtyone -c dict", "#2CE8D5"],
+      ["[public] Cisco IOS", "#FFC24D"],
+      ["➜ snmpwalk -v2c -c public", "#2CE8D5"],
+      ["sysDescr · sysName", "#46F2A6"],
+      ["ipRouteDest 10.20.0.0", "#FF8A3D"],
+      ["tcpConnLocalPort 8080", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    mysql: [
+      ["➜ nmap -sV -p3306 …", "#2CE8D5"],
+      ["MySQL 8.0.32 · salt", "#46F2A6"],
+      ["➜ mysql --ssl-mode=REQUIRED", "#2CE8D5"],
+      ["SHOW DATABASES → 5", "#FFC24D"],
+      ["information_schema.tables", "#2CE8D5"],
+      ["4 tables · counts only", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    mail: [
+      ["➜ nmap -p110,143,993,995", "#2CE8D5"],
+      ["4 ports open · Dovecot", "#46F2A6"],
+      ["➜ imap-capabilities", "#2CE8D5"],
+      ["LOGINDISABLED · STARTTLS", "#FFC24D"],
+      ["➜ pop3-ntlm-info", "#2CE8D5"],
+      ["MX01 · ACME · acme.local", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    smtp: [
+      ["➜ nc -nv 203.0.113.25 25", "#2CE8D5"],
+      ["220 ESMTP Postfix", "#46F2A6"],
+      ["➜ EHLO trace", "#2CE8D5"],
+      ["250 STARTTLS · AUTH PLAIN", "#FFC24D"],
+      ["➜ RCPT TO: d.reyes@…", "#2CE8D5"],
+      ["250 Ok / 550 User unknown", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    dns: [
+      ["➜ dig version.bind CHAOS", "#2CE8D5"],
+      ['"9.16.1-Ubuntu"', "#FFC24D"],
+      ["➜ dig AXFR acme-corp…", "#2CE8D5"],
+      [";; 14 records transferred", "#46F2A6"],
+      ["dc01.corp  10.20.0.10", "#FF8A3D"],
+      ["➜ ldns-walk @…", "#2CE8D5"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    nfs: [
+      ["➜ rpcinfo -p 203.0.113.40", "#2CE8D5"],
+      ["nfs 2049 · mountd 41205", "#46F2A6"],
+      ["➜ showmount -e …", "#2CE8D5"],
+      ["/srv/share  (everyone)", "#FFC24D"],
+      ["➜ mount -t nfs -o ro …", "#2CE8D5"],
+      ["➜ ls -ln /mnt/acme", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    smb: [
+      ["➜ nmap -p445 --script …", "#2CE8D5"],
+      ["SMB 3.1.1 · signing optional", "#FFC24D"],
+      ["➜ smbclient -L //… -N", "#2CE8D5"],
+      ["Public · Finance · IPC$", "#46F2A6"],
+      ["➜ smbmap -H …", "#2CE8D5"],
+      ["READ ONLY / NO ACCESS", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    ftp: [
+      ["➜ nc -nv 203.0.113.20 21", "#2CE8D5"],
+      ["220 (vsFTPd 3.0.3)", "#46F2A6"],
+      ["➜ nmap --script ftp-anon", "#2CE8D5"],
+      ["230 Anonymous login allowed", "#FFC24D"],
+      ["➜ curl -T trace-probe.txt", "#2CE8D5"],
+      ["226 Transfer complete", "#FF8A3D"],
+      ["➜ _", "#E9F4FF"],
+    ],
+    default: [
+      ["➜ nmap -sV -p- 203.0.113.10", "#2CE8D5"],
+      ["22 open · 80 open · 443 open", "#46F2A6"],
+      ["➜ curl -sI https://acme…", "#2CE8D5"],
+      ["Server: nginx 1.18.0", "#FFC24D"],
+      ["➜ dig +short MX acme…", "#2CE8D5"],
+      ["mail.acme-corp.example", "#9D7BFF"],
+      ["➜ _", "#E9F4FF"],
+    ],
+  };
   const screenTex = (() => {
     const cv = document.createElement("canvas");
     cv.width = 256;
@@ -1296,27 +1564,18 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.arc(10 + i * 12, 8, 3.4, 0, 7);
       g.fill();
     });
-    const lines = [
-      ["➜ nmap -sV -p3306 …", "#2CE8D5"],
-      ["MySQL 8.0.32 · salt", "#46F2A6"],
-      ["➜ mysql --ssl-mode=REQUIRED", "#2CE8D5"],
-      ["SHOW DATABASES → 5", "#FFC24D"],
-      ["information_schema.tables", "#2CE8D5"],
-      ["4 tables · counts only", "#FF8A3D"],
-      ["➜ _", "#E9F4FF"],
-    ];
     g.font = "11px monospace";
-    lines.forEach(([t, c], i) => {
+    (SCREENS[sceneName] || SCREENS.default).forEach(([t, c], i) => {
       g.fillStyle = c;
       g.fillText(t, 10, 34 + i * 18);
     });
     return new THREE.CanvasTexture(cv);
   })();
 
-  function buildWorkstation(anchor, rotY) {
+  const ws = (() => {
     const g = new THREE.Group();
-    g.position.set(anchor[0], 0, anchor[2]);
-    g.rotation.y = rotY;
+    g.position.set(A.pent[0], 0, A.pent[2]);
+    g.rotation.y = sceneName === "edge" ? 0.5 : 0.42;
     const desk = new THREE.Mesh(
       new THREE.BoxGeometry(3.0, 0.12, 1.8),
       blueprint(),
@@ -1469,12 +1728,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     edges(mug, C.amber, 0.45);
     g.add(mug);
     scene.add(g);
-    disc(anchor[0], anchor[2], C.cyan, 4.2, 0.3);
-    ring(anchor[0], 0.03, anchor[2], 1.9, C.cyan);
-    return { group: g, keys, keyPos, dim: dimC, hot: hotC, keyMat, spill };
-  }
-  const ws = buildWorkstation(A.pent, sceneName === "edge" ? 0.5 : 0.42);
+    disc(A.pent[0], A.pent[2], C.cyan, 4.2, 0.3);
+    ring(A.pent[0], 0.03, A.pent[2], 1.9, C.cyan);
+    return { keys, keyPos, dim: dimC, hot: hotC, keyMat, spill };
+  })();
 
+  /* ---------- public records vault (edge / tower / domain) ---------- */
   let rec = null,
     recBaseY = 0;
   const recPos = A.rec || A.registry;
@@ -1515,6 +1774,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     recBaseY = recPos[1];
   }
 
+  /* ---------- firewall pane ---------- */
   let paneMat = null;
   const paneBase = new THREE.Color(C.raise),
     gateColor = new THREE.Color(C.mint);
@@ -1546,6 +1806,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     disc(A.fw[0], A.fw[2], C.amber, 2.8, 0.26);
   }
 
+  /* ---------- scene node handles ---------- */
   const nodes = {};
   let layers = [],
     spineFill = null,
@@ -1582,16 +1843,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     tcpLine = null,
     verNode = null,
     gateNode = null,
-    zonePlates = [],
-    zoneGlow = null,
-    zoneGroup = null;
+    zoneStack = null;
   let plainWire = null,
     tlsWire = null,
     portsNode = null,
     envNode = null,
-    dirPlates = [],
-    dirGlow = null,
-    dirGroup = null,
+    dirStack = null,
     relayNode = null,
     tlsNode = null;
   let mailPlain = null,
@@ -1616,93 +1873,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     fsNode = null,
     fileBridge = null;
 
-  function serverTower(pos, color) {
-    const g = new THREE.Group();
-    g.position.set(pos[0], 0, pos[2]);
-    const mat = blueprint();
-    const t = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 1.2), mat);
-    t.position.y = 1.2;
-    const e = edges(t, color, 0.7);
-    g.add(t);
-    const leds = [];
-    [0.65, 1.2, 1.75].forEach((y) => {
-      const slot = new THREE.Mesh(
-        new THREE.BoxGeometry(1.05, 0.09, 0.03),
-        new THREE.MeshBasicMaterial({ color: 0x2a5a7a }),
-      );
-      slot.position.set(0, y, 0.61);
-      g.add(slot);
-      const led = new THREE.Mesh(
-        new THREE.SphereGeometry(0.055, 12, 10),
-        new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: 0.9,
-        }),
-      );
-      led.position.set(0.5, y, 0.62);
-      g.add(led);
-      leds.push(led);
-    });
-    scene.add(g);
-    disc(pos[0], pos[2], color, 3.4, 0.32);
-    ring(pos[0], 0.03, pos[2], 1.3, color);
-    return { group: g, edge: e, mat, leds };
-  }
-  function channel(a, b, lift, color) {
-    const N = 28,
-      arr = new Float32Array(N * 3);
-    for (let k = 0; k < N; k++) {
-      const t = k / (N - 1);
-      arr[k * 3] = a[0] + (b[0] - a[0]) * t;
-      arr[k * 3 + 1] = a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * lift;
-      arr[k * 3 + 2] = a[2] + (b[2] - a[2]) * t;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
-    const line = new THREE.Line(
-      g,
-      new THREE.LineDashedMaterial({
-        color,
-        transparent: true,
-        opacity: 0,
-        dashSize: 0.26,
-        gapSize: 0.16,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    line.computeLineDistances();
-    line.frustumCulled = false;
-    scene.add(line);
-    return { line, N };
-  }
-  function twig(a, b, color, bow = 0.2) {
-    const N = 20,
-      arr = new Float32Array(N * 3);
-    for (let k = 0; k < N; k++) {
-      const t = k / (N - 1);
-      arr[k * 3] = a[0] + (b[0] - a[0]) * t;
-      arr[k * 3 + 1] = a[1] + (b[1] - a[1]) * t + Math.sin(t * Math.PI) * bow;
-      arr[k * 3 + 2] = a[2] + (b[2] - a[2]) * t;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
-    const line = new THREE.Line(
-      g,
-      new THREE.LineBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.06,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    line.frustumCulled = false;
-    scene.add(line);
-    return { line, N };
-  }
-
+  /* ===== 01 edge ===== */
   if (sceneName === "edge") {
     nodes.web = serverTower(A.web, C.mint);
     const ghost = new THREE.Mesh(
@@ -1729,6 +1900,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(ghost);
     nodes.ghost = { edge: ge };
   } else if (sceneName === "tower") {
+  /* ===== 02 tower ===== */
     const tower = new THREE.Group();
     tower.position.set(6.2, 0, 0.6);
     LAYERS.forEach((L, i) => {
@@ -1816,6 +1988,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     shellLine.computeLineDistances();
     scene.add(shellLine);
   } else if (sceneName === "domain") {
+  /* ===== 03 domain ===== */
     nodes.ns = serverTower(A.ns, C.mint);
     const rmat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -1841,6 +2014,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       baseY: A.resolver[1],
     };
     nodes.resolver = resolverNode;
+
     ctStack = new THREE.Group();
     ctStack.position.set(...A.ctlog);
     for (let i = 0; i < 5; i++) {
@@ -1862,6 +2036,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
     scene.add(ctStack);
     disc(A.ctlog[0], A.ctlog[2], C.ice, 2.8, 0.22);
+
     const zpts = [
       [1.2, 2.4],
       [7.6, 2.4],
@@ -1880,6 +2055,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
     zline.computeLineDistances();
     scene.add(zline);
+
     const rootMat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.35,
@@ -1908,6 +2084,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       ring: rootRing,
     };
     nodes.root = rootNode;
+
     LEAVES.forEach((L) => {
       const p = A[L.id];
       const mat = new THREE.MeshStandardMaterial({
@@ -1925,29 +2102,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       scene.add(mesh);
       const glow = sprite(L.color, 1.5, 0.6);
       glow.position.set(...p);
-      const N = 24,
-        arr = new Float32Array(N * 3);
-      for (let k = 0; k < N; k++) {
-        const t = k / (N - 1);
-        arr[k * 3] = A.root[0] + (p[0] - A.root[0]) * t;
-        arr[k * 3 + 1] =
-          A.root[1] + (p[1] - A.root[1]) * t + Math.sin(t * Math.PI) * 0.22;
-        arr[k * 3 + 2] = A.root[2] + (p[2] - A.root[2]) * t;
-      }
-      const bg = new THREE.BufferGeometry();
-      bg.setAttribute("position", new THREE.BufferAttribute(arr, 3));
-      const branch = new THREE.Line(
-        bg,
-        new THREE.LineBasicMaterial({
-          color: L.color,
-          transparent: true,
-          opacity: 0.1,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        }),
-      );
-      branch.frustumCulled = false;
-      scene.add(branch);
+      const branch = twig(A.root, p, L.color, 0.22);
       const node = {
         L,
         mesh,
@@ -1955,13 +2110,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         edge,
         glow,
         branch,
-        N,
+        N: branch.N,
         at: leafAt[L.id] ?? 1e9,
       };
       leafNodes.push(node);
       nodes[L.id] = node;
     });
   } else if (sceneName === "cloud") {
+  /* ===== 04 cloud ===== */
     nodes.site = serverTower(A.site, C.mint);
     const dmat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -1981,6 +2137,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     disc(A.dns[0], A.dns[2], C.cyan, 2.4, 0.22);
     resolverNode = { mesh: dOct, edge: de, mat: dmat, baseY: A.dns[1] };
     nodes.dns = resolverNode;
+
     const bgeo = new THREE.BoxGeometry(7.6, 6.0, 3.8);
     const bmesh = new THREE.Mesh(
       bgeo,
@@ -2012,6 +2169,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     cloudFloor.rotation.x = -Math.PI / 2;
     cloudFloor.position.set(5.4, 0.03, 0.1);
     scene.add(cloudFloor);
+
     [
       ["assets", C.mint],
       ["backup", C.amber],
@@ -2068,6 +2226,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       assetNodes.push(node);
       nodes[id] = node;
     });
+
     const ap = A.app;
     const appGroup = new THREE.Group();
     appGroup.position.set(...ap);
@@ -2109,6 +2268,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     };
     assetNodes.push(appNode);
     nodes.app = appNode;
+
     const op = A.orphan;
     const orMat = new THREE.MeshStandardMaterial({
       color: C.panel,
@@ -2152,6 +2312,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     assetNodes.push(orNode);
     nodes.orphan = orNode;
   } else if (sceneName === "staff") {
+  /* ===== 05 staff ===== */
     const jobsGroup = new THREE.Group();
     jobsGroup.position.set(...A.jobs);
     const board = new THREE.Mesh(
@@ -2177,6 +2338,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(jobsGroup);
     disc(A.jobs[0], A.jobs[2], C.amber, 2.8, 0.22);
     sourceNodes.push({ mesh: jobsGroup, baseY: A.jobs[1] });
+
     const forgeGroup = new THREE.Group();
     forgeGroup.position.set(...A.forge);
     const repo = new THREE.Mesh(
@@ -2198,6 +2360,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     scene.add(forgeGroup);
     disc(A.forge[0], A.forge[2], C.violet, 2.8, 0.22);
     sourceNodes.push({ mesh: forgeGroup, baseY: A.forge[1] });
+
     const im = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.4,
@@ -2216,6 +2379,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     disc(A.index[0], A.index[2], C.cyan, 2.4, 0.22);
     resolverNode = { mesh: iOct, edge: ie, mat: im, baseY: A.index[1] };
     nodes.index = resolverNode;
+
     const ggeo = new THREE.BoxGeometry(7.4, 5.6, 3.2);
     const gmesh = new THREE.Mesh(
       ggeo,
@@ -2235,6 +2399,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     graphBoundary.computeLineDistances();
     gmesh.add(graphBoundary);
     scene.add(gmesh);
+
     PEOPLE.forEach((P) => {
       const p = A[P.id];
       const mat = new THREE.MeshStandardMaterial({
@@ -2269,36 +2434,15 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       glow.position.set(p[0], p[1] + 0.7, p[2]);
       const r = ring(p[0], p[1] + 0.06, p[2], 0.72, P.color);
       disc(p[0], p[2], P.color, 2.2, 0.18);
-      let line = null;
-      if (P.id !== "lead") {
-        const a = A.lead,
-          N = 20,
-          arr = new Float32Array(N * 3);
-        for (let k = 0; k < N; k++) {
-          const t = k / (N - 1);
-          arr[k * 3] = a[0] + (p[0] - a[0]) * t;
-          arr[k * 3 + 1] =
-            a[1] +
-            0.2 +
-            (p[1] + 1.1 - (a[1] + 0.2)) * t +
-            Math.sin(t * Math.PI) * 0.18;
-          arr[k * 3 + 2] = a[2] + (p[2] - a[2]) * t;
-        }
-        const lg = new THREE.BufferGeometry();
-        lg.setAttribute("position", new THREE.BufferAttribute(arr, 3));
-        line = new THREE.Line(
-          lg,
-          new THREE.LineBasicMaterial({
-            color: P.color,
-            transparent: true,
-            opacity: 0.08,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-          }),
-        );
-        line.frustumCulled = false;
-        scene.add(line);
-      }
+      const line =
+        P.id !== "lead"
+          ? twig(
+              [A.lead[0], A.lead[1] + 0.2, A.lead[2]],
+              [p[0], p[1] + 1.1, p[2]],
+              P.color,
+              0.18,
+            )
+          : null;
       const node = {
         id: P.id,
         col: P.color,
@@ -2308,13 +2452,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         ring: r,
         mesh: g,
         line,
-        N: 20,
+        N: 22,
         baseY: p[1],
         at: personAt[P.id] ?? 1e9,
       };
       personNodes.push(node);
       nodes[P.id] = node;
     });
+
     patternNode = textPlate(2.6, 0.66, A.pattern, C.orange, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2331,6 +2476,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     patternNode.at = patternAt ?? 1e9;
     nodes.pattern = patternNode;
   } else if (sceneName === "ftp") {
+  /* ===== 06 ftp ===== */
     nodes.ftp = serverTower(A.ftp, C.mint);
     ctrlLine = channel(
       [A.pent[0] + 0.8, 1.5, A.pent[2] - 0.3],
@@ -2413,6 +2559,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     mGlow.position.set(fp[0], fp[1] + 0.66, fp[2]);
     markerNode = { mat: mm, edge: mEdge.material, glow: mGlow, mesh: mPlate };
   } else if (sceneName === "smb") {
+  /* ===== 07 smb ===== */
     nodes.smb = serverTower(A.smb, C.blue);
     sessionLine = channel(
       [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
@@ -2420,28 +2567,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.1,
       C.cyan,
     );
-    const amat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.cyan,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const aMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.55, 0.13, 10, 32),
-      amat,
-    );
-    aMesh.position.set(...A.auth);
-    aMesh.rotation.y = 0.5;
-    const aEdge = edges(aMesh, C.cyan, 0.2);
-    scene.add(aMesh);
-    const aGlow = sprite(C.cyan, 2.0, 0.5);
-    aGlow.position.set(...A.auth);
-    ring(A.auth[0], 0.05, A.auth[2], 0.95, C.cyan);
-    disc(A.auth[0], A.auth[2], C.cyan, 2.4, 0.2);
-    authNode = { mat: amat, edge: aEdge.material, glow: aGlow, mesh: aMesh };
+    authNode = gateRing(A.auth, C.cyan, 0.55, 0.13);
     signNode = textPlate(1.9, 0.62, A.sign, C.amber, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2518,46 +2644,18 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       nodes[S.id] = node;
     });
   } else if (sceneName === "nfs") {
+  /* ===== 08 nfs ===== */
     nodes.nfs = serverTower(A.nfs, C.blue);
-    const rGroup = new THREE.Group();
-    rGroup.position.set(...A.rpc);
-    const rmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.cyan,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
+    rpcNode = panel(
+      A.rpc,
+      C.cyan,
+      1.8,
+      [-0.62, -0.31, 0, 0.31, 0.62].map((x) => [x, C.cyan]),
+    );
+    rpcNode.lamps.forEach((m) => {
+      m.color.setHex(C.cyan);
+      m.emissive.setHex(C.cyan);
     });
-    const rBox = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.0, 0.5), rmat);
-    const rEdge = edges(rBox, C.cyan, 0.2);
-    rGroup.add(rBox);
-    const ports = [];
-    for (let i = 0; i < 5; i++) {
-      const pm = new THREE.MeshStandardMaterial({
-        color: C.cyan,
-        emissive: C.cyan,
-        emissiveIntensity: 0.1,
-      });
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), pm);
-      dot.position.set(-0.62 + i * 0.31, -0.24, 0.28);
-      rGroup.add(dot);
-      ports.push(pm);
-    }
-    scene.add(rGroup);
-    const rGlow = sprite(C.cyan, 2.4, 0.5);
-    rGlow.position.set(...A.rpc);
-    ring(A.rpc[0], 0.05, A.rpc[2], 1.1, C.cyan);
-    disc(A.rpc[0], A.rpc[2], C.cyan, 2.6, 0.2);
-    rpcNode = {
-      mat: rmat,
-      edge: rEdge.material,
-      glow: rGlow,
-      mesh: rGroup,
-      ports,
-      baseY: A.rpc[1],
-    };
     uidNode = textPlate(2.2, 0.6, A.uid, C.violet, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2571,64 +2669,29 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("AUTH_SYS · server believes it", 20, h * 0.78);
     });
-    const sq = A.squash;
-    const smat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.3,
-      emissive: C.orange,
-      emissiveIntensity: 0.05,
-      transparent: true,
-      opacity: 0.07,
+    const sqPlate = textPlate(2.6, 0.62, A.squash, C.orange, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#46F2A6";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 32px monospace";
+      g.fillStyle = "#46F2A6";
+      g.fillText("root_squash", 20, h * 0.46);
+      g.font = "19px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("root becomes nobody", 20, h * 0.8);
     });
-    const sPlate = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.62, 0.12), smat);
-    sPlate.position.set(...sq);
-    const sEdge = edges(sPlate, C.orange, 0.18);
-    const faceFor = (txt, sub, col) => {
-      const f = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.44, 0.52),
-        new THREE.MeshBasicMaterial({
-          map: plateTex(2.6, 0.62, (g, w, h) => {
-            g.fillStyle = "#061420";
-            g.fillRect(0, 0, w, h);
-            g.strokeStyle = col;
-            g.lineWidth = 3;
-            g.strokeRect(4, 4, w - 8, h - 8);
-            g.font = "600 32px monospace";
-            g.fillStyle = col;
-            g.fillText(txt, 20, h * 0.46);
-            g.font = "19px monospace";
-            g.fillStyle = "#8FA9C4";
-            g.fillText(sub, 20, h * 0.8);
-          }),
-          transparent: true,
-          opacity: 0.08,
-        }),
-      );
-      f.position.z = 0.07;
-      sPlate.add(f);
-      return f.material;
-    };
-    const faceSafe = faceFor("root_squash", "root becomes nobody", "#46F2A6");
-    const faceRisk = faceFor(
+    const faceRisk = plateFace(
+      sqPlate.mesh,
+      2.6,
+      0.62,
       "no_root_squash ?",
       "root stays root — verify",
       "#FF8A3D",
     );
     faceRisk.opacity = 0;
-    scene.add(sPlate);
-    const sGlow = sprite(C.orange, 2.6, 0.5);
-    sGlow.position.set(...sq);
-    ring(sq[0], 0.05, sq[2], 1.3, C.orange);
-    disc(sq[0], sq[2], C.orange, 2.9, 0.18);
-    squashNode = {
-      mat: smat,
-      edge: sEdge.material,
-      faceSafe,
-      faceRisk,
-      glow: sGlow,
-      mesh: sPlate,
-    };
+    squashNode = { ...sqPlate, faceSafe: sqPlate.face, faceRisk };
     EXPORTS.forEach((E) => {
       const p = A[E.id];
       const f = folder(p, E.color);
@@ -2657,6 +2720,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       C.mint,
     );
   } else if (sceneName === "dns") {
+  /* ===== 09 dns ===== */
     nodes.ns = serverTower(A.ns, C.cyan);
     udpLine = channel(
       [A.pent[0] + 0.8, 1.5, A.pent[2] - 0.3],
@@ -2683,55 +2747,11 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("version.bind · CHAOS TXT", 20, h * 0.8);
     });
-    const gmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.amber,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const gMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.58, 0.13, 10, 32),
-      gmat,
-    );
-    gMesh.position.set(...A.gate);
-    gMesh.rotation.y = 0.5;
-    const gEdge = edges(gMesh, C.amber, 0.2);
-    scene.add(gMesh);
-    const gGlow = sprite(C.amber, 2.1, 0.5);
-    gGlow.position.set(...A.gate);
-    ring(A.gate[0], 0.05, A.gate[2], 0.98, C.amber);
-    disc(A.gate[0], A.gate[2], C.amber, 2.5, 0.2);
-    gateNode = { mat: gmat, edge: gEdge.material, glow: gGlow, mesh: gMesh };
-    const zp = A.zone;
-    zoneGroup = new THREE.Group();
-    zoneGroup.position.set(zp[0], 0, zp[2]);
-    for (let i = 0; i < 6; i++) {
-      const zm = new THREE.MeshStandardMaterial({
-        color: C.panel,
-        roughness: 0.5,
-        metalness: 0.25,
-        emissive: C.mint,
-        emissiveIntensity: 0.05,
-        transparent: true,
-        opacity: 0.06,
-      });
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 1.2), zm);
-      plate.position.y = zp[1] + i * 0.26 - 0.65;
-      plate.rotation.y = (i - 2.5) * 0.06;
-      const e = edges(plate, C.mint, 0.16);
-      zoneGroup.add(plate);
-      zonePlates.push({ mat: zm, edge: e.material, mesh: plate });
-    }
-    scene.add(zoneGroup);
-    zoneGlow = sprite(C.mint, 2.8, 0.5);
-    zoneGlow.position.set(zp[0], zp[1], zp[2]);
-    ring(zp[0], 0.05, zp[2], 1.2, C.mint);
-    disc(zp[0], zp[2], C.mint, 2.9, 0.2);
-    nodes.zone = { glow: zoneGlow, group: zoneGroup, baseY: zp[1] };
+    gateNode = gateRing(A.gate, C.amber);
+    zoneStack = stack(A.zone, C.mint, 6);
+    nodes.zone = zoneStack;
   } else if (sceneName === "smtp") {
+  /* ===== 10 smtp ===== */
     nodes.mx = serverTower(A.mx, C.mint);
     plainWire = channel(
       [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
@@ -2745,49 +2765,17 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.0,
       C.mint,
     );
-    const pGroup = new THREE.Group();
-    pGroup.position.set(...A.ports);
-    const pmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.cyan,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const pBox = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.9, 0.5), pmat);
-    const pEdge = edges(pBox, C.cyan, 0.2);
-    pGroup.add(pBox);
-    const lamps = [];
-    [
-      [-0.62, C.mint],
-      [0, C.cyan],
-      [0.62, C.dim],
-    ].forEach(([x, col]) => {
-      const lm = new THREE.MeshStandardMaterial({
-        color: col,
-        emissive: col,
-        emissiveIntensity: 0.1,
-      });
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), lm);
-      dot.position.set(x, -0.2, 0.28);
-      pGroup.add(dot);
-      lamps.push(lm);
-    });
-    scene.add(pGroup);
-    const pGlow = sprite(C.cyan, 2.5, 0.5);
-    pGlow.position.set(...A.ports);
-    ring(A.ports[0], 0.05, A.ports[2], 1.15, C.cyan);
-    disc(A.ports[0], A.ports[2], C.cyan, 2.7, 0.2);
-    portsNode = {
-      mat: pmat,
-      edge: pEdge.material,
-      glow: pGlow,
-      mesh: pGroup,
-      lamps,
-      baseY: A.ports[1],
-    };
+    portsNode = panel(
+      A.ports,
+      C.cyan,
+      2.0,
+      [
+        [-0.62, C.mint],
+        [0, C.cyan],
+        [0.62, C.dim],
+      ],
+      [2],
+    );
     envNode = textPlate(2.5, 0.66, A.env, C.orange, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2801,59 +2789,9 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("envelope ≠ From: header", 18, h * 0.78);
     });
-    const dp = A.dir;
-    dirGroup = new THREE.Group();
-    dirGroup.position.set(dp[0], 0, dp[2]);
-    for (let i = 0; i < 4; i++) {
-      const dm = new THREE.MeshStandardMaterial({
-        color: C.panel,
-        roughness: 0.5,
-        metalness: 0.25,
-        emissive: C.violet,
-        emissiveIntensity: 0.05,
-        transparent: true,
-        opacity: 0.06,
-      });
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.16, 1.15), dm);
-      plate.position.y = dp[1] + i * 0.28 - 0.5;
-      plate.rotation.y = (i - 1.5) * 0.07;
-      const e = edges(plate, C.violet, 0.16);
-      dirGroup.add(plate);
-      dirPlates.push({ mat: dm, edge: e.material, mesh: plate });
-    }
-    scene.add(dirGroup);
-    dirGlow = sprite(C.violet, 2.6, 0.5);
-    dirGlow.position.set(dp[0], dp[1], dp[2]);
-    ring(dp[0], 0.05, dp[2], 1.15, C.violet);
-    disc(dp[0], dp[2], C.violet, 2.8, 0.2);
-    nodes.dir = { glow: dirGlow, group: dirGroup, baseY: dp[1] };
-    const rmat2 = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.amber,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const rMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.58, 0.14, 10, 32),
-      rmat2,
-    );
-    rMesh.position.set(...A.gate);
-    rMesh.rotation.y = 0.5;
-    const rEdge2 = edges(rMesh, C.amber, 0.2);
-    scene.add(rMesh);
-    const rGlow2 = sprite(C.amber, 2.1, 0.5);
-    rGlow2.position.set(...A.gate);
-    ring(A.gate[0], 0.05, A.gate[2], 0.98, C.amber);
-    disc(A.gate[0], A.gate[2], C.amber, 2.5, 0.2);
-    relayNode = {
-      mat: rmat2,
-      edge: rEdge2.material,
-      glow: rGlow2,
-      mesh: rMesh,
-    };
+    dirStack = stack(A.dir, C.violet, 4, 1.7, 1.15);
+    nodes.dir = dirStack;
+    relayNode = gateRing(A.gate, C.amber);
     tlsNode = textPlate(2.4, 0.6, A.tls, C.mint, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -2868,6 +2806,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillText("offered — not required", 18, h * 0.8);
     });
   } else if (sceneName === "mail") {
+  /* ===== 11 mail ===== */
     nodes.mail = serverTower(A.mail, C.violet);
     mailPlain = channel(
       [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
@@ -2881,112 +2820,35 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       1.0,
       C.mint,
     );
-    const pGroup = new THREE.Group();
-    pGroup.position.set(...A.ports);
-    const pmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.cyan,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const pBox = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.9, 0.5), pmat);
-    const pEdge = edges(pBox, C.cyan, 0.2);
-    pGroup.add(pBox);
-    const lamps = [];
-    [
+    mailPorts = panel(A.ports, C.cyan, 2.5, [
       [-0.84, C.amber],
       [-0.28, C.violet],
       [0.28, C.mint],
       [0.84, C.cyan],
-    ].forEach(([x, col]) => {
-      const lm = new THREE.MeshStandardMaterial({
-        color: col,
-        emissive: col,
-        emissiveIntensity: 0.1,
-      });
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), lm);
-      dot.position.set(x, -0.2, 0.28);
-      pGroup.add(dot);
-      lamps.push(lm);
+    ]);
+    const capPlate = textPlate(2.8, 0.66, A.caps, C.mint, (g, w, h) => {
+      g.fillStyle = "#061420";
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#46F2A6";
+      g.lineWidth = 3;
+      g.strokeRect(4, 4, w - 8, h - 8);
+      g.font = "600 30px monospace";
+      g.fillStyle = "#46F2A6";
+      g.fillText("LOGINDISABLED", 18, h * 0.44);
+      g.font = "18px monospace";
+      g.fillStyle = "#8FA9C4";
+      g.fillText("TLS first — a working control", 18, h * 0.8);
     });
-    scene.add(pGroup);
-    const pGlow = sprite(C.cyan, 2.8, 0.5);
-    pGlow.position.set(...A.ports);
-    ring(A.ports[0], 0.05, A.ports[2], 1.3, C.cyan);
-    disc(A.ports[0], A.ports[2], C.cyan, 3.0, 0.2);
-    mailPorts = {
-      mat: pmat,
-      edge: pEdge.material,
-      glow: pGlow,
-      mesh: pGroup,
-      lamps,
-      baseY: A.ports[1],
-    };
-    const cp = A.caps;
-    const cmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.3,
-      emissive: C.mint,
-      emissiveIntensity: 0.05,
-      transparent: true,
-      opacity: 0.07,
-    });
-    const cPlate = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.66, 0.12), cmat);
-    cPlate.position.set(...cp);
-    const cEdge = edges(cPlate, C.mint, 0.18);
-    const capFace = (txt, sub, col) => {
-      const f = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.64, 0.56),
-        new THREE.MeshBasicMaterial({
-          map: plateTex(2.8, 0.66, (g, w, h) => {
-            g.fillStyle = "#061420";
-            g.fillRect(0, 0, w, h);
-            g.strokeStyle = col;
-            g.lineWidth = 3;
-            g.strokeRect(4, 4, w - 8, h - 8);
-            g.font = "600 30px monospace";
-            g.fillStyle = col;
-            g.fillText(txt, 18, h * 0.44);
-            g.font = "18px monospace";
-            g.fillStyle = "#8FA9C4";
-            g.fillText(sub, 18, h * 0.8);
-          }),
-          transparent: true,
-          opacity: 0.08,
-        }),
-      );
-      f.position.z = 0.07;
-      cPlate.add(f);
-      return f.material;
-    };
-    const faceLocked = capFace(
-      "LOGINDISABLED",
-      "TLS first — a working control",
-      "#46F2A6",
-    );
-    const faceOpen = capFace(
+    const faceOpen = plateFace(
+      capPlate.mesh,
+      2.8,
+      0.66,
       "AUTH=PLAIN allowed",
       "only after STARTTLS",
       "#FFC24D",
     );
     faceOpen.opacity = 0;
-    scene.add(cPlate);
-    const cGlow = sprite(C.mint, 2.8, 0.5);
-    cGlow.position.set(...cp);
-    ring(cp[0], 0.05, cp[2], 1.4, C.mint);
-    disc(cp[0], cp[2], C.mint, 3.1, 0.18);
-    capsNode = {
-      mat: cmat,
-      edge: cEdge.material,
-      faceLocked,
-      faceOpen,
-      glow: cGlow,
-      mesh: cPlate,
-    };
+    capsNode = { ...capPlate, faceLocked: capPlate.face, faceOpen };
     storeNode = stack(A.store, C.violet, 5);
     nodes.store = storeNode;
     localNode = stack(A.local, C.cyan, 2, 1.5, 1.0);
@@ -3005,6 +2867,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillText("mx01.acme.local · 10.0.17763", 18, h * 0.8);
     });
   } else if (sceneName === "snmp") {
+  /* ===== 12 snmp ===== */
     nodes.agent = serverTower(A.agent, C.cyan);
     snmpWire = channel(
       [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
@@ -3012,28 +2875,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       0.9,
       C.cyan,
     );
-    const gmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.amber,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const gMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.6, 0.15, 10, 32),
-      gmat,
-    );
-    gMesh.position.set(...A.gate);
-    gMesh.rotation.y = 0.5;
-    const gEdge = edges(gMesh, C.amber, 0.2);
-    scene.add(gMesh);
-    const gGlow = sprite(C.amber, 2.2, 0.5);
-    gGlow.position.set(...A.gate);
-    ring(A.gate[0], 0.05, A.gate[2], 1.0, C.amber);
-    disc(A.gate[0], A.gate[2], C.amber, 2.6, 0.2);
-    commGate = { mat: gmat, edge: gEdge.material, glow: gGlow, mesh: gMesh };
+    commGate = gateRing(A.gate, C.amber, 0.6, 0.15);
     const rmat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.35,
@@ -3122,7 +2964,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       baseY: A.trap[1],
     };
   } else {
-    /* ---------- mysql: greeting, auth gate, schemas, tables, shut file bridge ---------- */
+  /* ===== 13 mysql ===== */
     nodes.db = serverTower(A.db, C.blue);
     myPlain = channel(
       [A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3],
@@ -3131,7 +2973,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       C.cyan,
     );
     myTls = channel([A.pent[0] + 0.8, 1.6, A.pent[2] - 0.3], A.db, 1.0, C.mint);
-
     greetNode = textPlate(2.6, 0.66, A.greet, C.ice, (g, w, h) => {
       g.fillStyle = "#061420";
       g.fillRect(0, 0, w, h);
@@ -3145,78 +2986,16 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       g.fillStyle = "#8FA9C4";
       g.fillText("handshake greeting · before auth", 18, h * 0.8);
     });
-
-    /* auth gate: refuses empty password, admits the scoped TLS session */
-    const amat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.amber,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const aMesh = new THREE.Mesh(
-      new THREE.TorusGeometry(0.6, 0.15, 10, 32),
-      amat,
-    );
-    aMesh.position.set(...A.gate);
-    aMesh.rotation.y = 0.5;
-    const aEdge = edges(aMesh, C.amber, 0.2);
-    scene.add(aMesh);
-    const aGlow = sprite(C.amber, 2.2, 0.5);
-    aGlow.position.set(...A.gate);
-    ring(A.gate[0], 0.05, A.gate[2], 1.0, C.amber);
-    disc(A.gate[0], A.gate[2], C.amber, 2.6, 0.2);
-    myGate = { mat: amat, edge: aEdge.material, glow: aGlow, mesh: aMesh };
-
+    myGate = gateRing(A.gate, C.amber, 0.6, 0.15);
     schemaStack = stack(A.schemas, C.cyan, 5, 2.0, 1.25);
     nodes.schemas = schemaStack;
     tableStack = stack(A.tables, C.violet, 4, 1.7, 1.15);
     nodes.tables = tableStack;
-
-    /* three capability fuses */
-    const fGroup = new THREE.Group();
-    fGroup.position.set(...A.fuses);
-    const fmat = new THREE.MeshStandardMaterial({
-      color: C.panel,
-      roughness: 0.4,
-      metalness: 0.35,
-      emissive: C.mint,
-      emissiveIntensity: 0.06,
-      transparent: true,
-      opacity: 0.08,
-    });
-    const fBox = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.8, 0.45), fmat);
-    const fEdge = edges(fBox, C.mint, 0.2);
-    fGroup.add(fBox);
-    const lamps = [];
-    [-0.66, 0, 0.66].forEach((x) => {
-      const lm = new THREE.MeshStandardMaterial({
-        color: C.mint,
-        emissive: C.mint,
-        emissiveIntensity: 0.1,
-      });
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), lm);
-      dot.position.set(x, -0.16, 0.26);
-      fGroup.add(dot);
-      lamps.push(lm);
-    });
-    scene.add(fGroup);
-    const fGlow = sprite(C.mint, 2.4, 0.5);
-    fGlow.position.set(...A.fuses);
-    ring(A.fuses[0], 0.05, A.fuses[2], 1.1, C.mint);
-    disc(A.fuses[0], A.fuses[2], C.mint, 2.6, 0.2);
-    fuseNode = {
-      mat: fmat,
-      edge: fEdge.material,
-      glow: fGlow,
-      mesh: fGroup,
-      lamps,
-      baseY: A.fuses[1],
-    };
-
-    /* the filesystem door — visible, and permanently shut */
+    fuseNode = panel(A.fuses, C.mint, 2.1, [
+      [-0.66, C.mint],
+      [0, C.mint],
+      [0.66, C.mint],
+    ]);
     const smat = new THREE.MeshStandardMaterial({
       color: C.panel,
       roughness: 0.5,
@@ -3249,7 +3028,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     fileBridge = channel(A.db, [A.fs[0], A.fs[1] + 0.75, A.fs[2]], 0.7, C.red);
   }
 
-  /* event visuals */
+  /* ---------- event visuals ---------- */
   const TRAIL_N = 16,
     GHOSTS = 6;
   const visuals = events.map((ev) => {
@@ -3302,7 +3081,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
         }),
       );
       r.position.set(at[0], at[1], at[2]);
-      if (A.fw) r.rotation.y = -1.35;
+      if (A.fw && ev.at === "fw") r.rotation.y = -1.35;
       r.visible = false;
       scene.add(r);
       return { ev, ring: r };
@@ -3311,11 +3090,11 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     return { ev };
   });
 
+  /* ---------- HTML labels ---------- */
   const nodeLbls = S.labels.map((n) => {
     const el = document.createElement("span");
-    el.className =
-      "n-label" +
-      (n.leaf ||
+    const quiet =
+      n.leaf ||
       n.asset ||
       n.person ||
       n.reveal ||
@@ -3329,9 +3108,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       n.mp ||
       n.sq ||
       n.br ||
-      n.my
-        ? " leaf"
-        : "");
+      n.my;
+    el.className = "n-label" + (quiet ? " leaf" : "");
     el.textContent = n.t;
     el.style.borderLeftColor = hex(n.c);
     labelsEl.appendChild(el);
@@ -3352,6 +3130,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     });
   });
 
+  /* ---------- live state ---------- */
   let labelsOn = true,
     trailsOn = true,
     driftOn = !reduced,
@@ -3524,6 +3303,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
   }
 
+  /* ---------- shared paint helpers ---------- */
   const pressed = [];
   function tickKeys(time) {
     if (!typing) {
@@ -3545,7 +3325,6 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     ws.keys.instanceColor.needsUpdate = true;
     ws.keyMat.emissiveIntensity = (0.45 + Math.sin(time * 18) * 0.15) * glowK;
   }
-
   const growLine = (obj, p, base, span) => {
     obj.line.material.opacity = (base + span * p) * glowK;
     obj.line.geometry.setDrawRange(
@@ -3554,8 +3333,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     );
   };
   const paintPlate = (node, at, id, T) => {
-    const p = clamp01((T - (at ?? 1e9)) / 0.7);
-    const f = focusId === id ? 0.35 : 0;
+    const p = clamp01((T - (at ?? 1e9)) / 0.7),
+      f = focusId === id ? 0.35 : 0;
     node.mat.opacity = (0.07 + 0.85 * p) * (xray ? 0.3 : 1);
     node.mat.emissiveIntensity = (0.05 + 0.4 * p + f) * glowK;
     node.edge.opacity = 0.18 + 0.6 * p + f * 0.4;
@@ -3579,11 +3358,46 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (drift) node.mesh.rotation.z += 0.004;
     return p;
   };
-  const paintStack = (node, at, id, T, drift, time, dimLast = 0) => {
+  const paintPanel = (
+    node,
+    at,
+    id,
+    T,
+    drift,
+    time,
+    lampAt = null,
+    step = 0.26,
+  ) => {
+    const p = clamp01((T - (at ?? 1e9)) / 0.7),
+      f = focusId === id ? 0.35 : 0;
+    node.mat.opacity = (0.08 + 0.82 * p) * (xray ? 0.3 : 1);
+    node.mat.emissiveIntensity = (0.06 + 0.45 * p + f) * glowK;
+    node.edge.opacity = 0.2 + 0.6 * p + f * 0.4;
+    node.glow.visible = p > 0.02;
+    node.glow.material.opacity = (0.4 * p + f * 0.3) * glowK;
+    node.lamps.forEach((m, i) => {
+      const t0 = lampAt ? lampAt[i] : (at ?? 1e9) + i * step;
+      const on = clamp01((T - (t0 ?? 1e9)) / 0.4);
+      m.emissiveIntensity =
+        (0.08 + (node.dimLamps.includes(i) ? 0.35 : 1.15) * on) * glowK;
+    });
+    if (drift) node.mesh.position.y = node.baseY + Math.sin(time * 0.85) * 0.06;
+    return p;
+  };
+  const paintStack = (
+    node,
+    at,
+    id,
+    T,
+    drift,
+    time,
+    dimLast = 0,
+    step = 0.14,
+  ) => {
     const base = clamp01((T - (at ?? 1e9)) / 0.8),
       f = focusId === id ? 0.3 : 0;
     node.plates.forEach((pl, i) => {
-      const p = clamp01((T - ((at ?? 1e9) + i * 0.14)) / 0.55);
+      const p = clamp01((T - ((at ?? 1e9) + i * step)) / 0.55);
       const fade = i === node.plates.length - 1 ? 1 - dimLast * 0.82 : 1;
       pl.mat.opacity = (0.06 + 0.82 * p) * fade * (xray ? 0.3 : 1);
       pl.mat.emissiveIntensity = (0.04 + 0.45 * p + f) * fade * glowK;
@@ -3595,6 +3409,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     return base;
   };
 
+  /* ---------- per-scene updaters ---------- */
   function updateTower(T) {
     let sum = 0;
     layers.forEach((l, i) => {
@@ -3619,8 +3434,8 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateDomain(T, time, drift) {
-    const rp = rootAt === null ? 1 : clamp01((T - rootAt) / 0.8);
-    const rf = focusId === "root" ? 0.3 : 0;
+    const rp = rootAt === null ? 1 : clamp01((T - rootAt) / 0.8),
+      rf = focusId === "root" ? 0.3 : 0;
     rootNode.mat.opacity = (0.12 + 0.85 * rp) * (xray ? 0.3 : 1);
     rootNode.mat.emissiveIntensity = (0.1 + 0.6 * rp + rf) * glowK;
     rootNode.edge.material.opacity = 0.3 + 0.55 * rp + rf * 0.4;
@@ -3636,11 +3451,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       n.edge.material.opacity = 0.16 + 0.64 * p + f * 0.4;
       n.glow.visible = p > 0.02;
       n.glow.material.opacity = (0.5 * p + f * 0.35) * glowK;
-      n.branch.material.opacity = (0.08 + 0.6 * p) * glowK;
-      n.branch.geometry.setDrawRange(
-        0,
-        Math.max(2, Math.round(2 + (n.N - 2) * p)),
-      );
+      growLine(n.branch, p, 0.08, 0.6);
       if (drift) n.mesh.rotation.y += 0.006;
     });
     if (drift) {
@@ -3702,14 +3513,13 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       n.glow.visible = p > 0.02;
       n.glow.material.opacity = (0.4 * p + f * 0.35) * glowK;
       n.ring.material.opacity = (0.12 + 0.4 * p + f * 0.3) * glowK;
-      if (n.line) {
-        const lp = clamp01((T - Math.max(n.at, personAt.lead ?? 1e9)) / 0.8);
-        n.line.material.opacity = (0.06 + 0.5 * lp) * glowK;
-        n.line.geometry.setDrawRange(
-          0,
-          Math.max(2, Math.round(2 + (n.N - 2) * lp)),
+      if (n.line)
+        growLine(
+          n.line,
+          clamp01((T - Math.max(n.at, personAt.lead ?? 1e9)) / 0.8),
+          0.06,
+          0.5,
         );
-      }
       if (drift) n.mesh.position.y = Math.sin(time * 0.9 + n.baseY) * 0.05;
     });
     paintPlate(patternNode, patternNode.at, "pattern", T);
@@ -3724,8 +3534,12 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateFtp(T, time, drift) {
-    const cp = controlAt === null ? 1 : clamp01((T - controlAt) / 0.8);
-    growLine(ctrlLine, cp, 0.06, 0.48);
+    growLine(
+      ctrlLine,
+      controlAt === null ? 1 : clamp01((T - controlAt) / 0.8),
+      0.06,
+      0.48,
+    );
     if (drift)
       ctrlLine.line.material.dashSize = 0.26 + Math.sin(time * 1.6) * 0.03;
     const de = dataEnv(T);
@@ -3760,21 +3574,19 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateSmb(T, time, drift) {
-    const sp = sessionAt === null ? 1 : clamp01((T - sessionAt) / 0.8);
-    growLine(sessionLine, sp, 0.05, 0.5);
+    growLine(
+      sessionLine,
+      sessionAt === null ? 1 : clamp01((T - sessionAt) / 0.8),
+      0.05,
+      0.5,
+    );
     if (drift)
       sessionLine.line.material.dashSize = 0.26 + Math.sin(time * 1.5) * 0.03;
-    const af = focusId === "auth" ? 0.35 : 0;
-    authNode.mat.opacity = (0.08 + 0.8 * sp) * (xray ? 0.3 : 1);
-    authNode.mat.emissiveIntensity = (0.06 + 0.5 * sp + af) * glowK;
-    authNode.edge.opacity = 0.2 + 0.6 * sp + af * 0.4;
-    authNode.glow.visible = sp > 0.02;
-    authNode.glow.material.opacity = (0.4 * sp + af * 0.3) * glowK;
-    if (drift) authNode.mesh.rotation.z += 0.004;
+    paintGate(authNode, sessionAt, "auth", T, drift, time);
     shareNodes.forEach((n) => {
       const p = clamp01((T - n.at) / 0.7),
-        perm = clamp01((T - n.perm) / 0.6);
-      const f = focusId === n.id ? 0.35 : 0;
+        perm = clamp01((T - n.perm) / 0.6),
+        f = focusId === n.id ? 0.35 : 0;
       n.mat.opacity = (0.07 + 0.85 * p) * (xray ? 0.3 : 1);
       n.mat.emissiveIntensity = (0.05 + 0.35 * p + 0.25 * perm + f) * glowK;
       n.edge.opacity = 0.18 + 0.5 * p + 0.2 * perm + f * 0.4;
@@ -3796,19 +3608,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateNfs(T, time, drift) {
-    const rp = clamp01((T - (rpcAt ?? 1e9)) / 0.7),
-      rf = focusId === "rpc" ? 0.35 : 0;
-    rpcNode.mat.opacity = (0.08 + 0.85 * rp) * (xray ? 0.3 : 1);
-    rpcNode.mat.emissiveIntensity = (0.06 + 0.45 * rp + rf) * glowK;
-    rpcNode.edge.opacity = 0.2 + 0.6 * rp + rf * 0.4;
-    rpcNode.glow.visible = rp > 0.02;
-    rpcNode.glow.material.opacity = (0.4 * rp + rf * 0.3) * glowK;
-    rpcNode.ports.forEach((m, i) => {
-      const on = clamp01((T - ((rpcAt ?? 1e9) + i * 0.22)) / 0.4);
-      m.emissiveIntensity = (0.08 + 1.1 * on) * glowK;
-    });
-    if (drift)
-      rpcNode.mesh.position.y = rpcNode.baseY + Math.sin(time * 0.9) * 0.07;
+    paintPanel(rpcNode, rpcAt, "rpc", T, drift, time, null, 0.22);
     exportNodes.forEach((n) => {
       const p = clamp01((T - n.at) / 0.7),
         f = focusId === n.id ? 0.35 : 0;
@@ -3855,17 +3655,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
     paintPlate(verNode, verAt, "ver", T);
     paintGate(gateNode, gateAt, "gate", T, drift, time);
-    const zp = clamp01((T - (zoneAt ?? 1e9)) / 0.8),
-      zf = focusId === "zone" ? 0.3 : 0;
-    zonePlates.forEach((z, i) => {
-      const p = clamp01((T - ((zoneAt ?? 1e9) + i * 0.1)) / 0.5);
-      z.mat.opacity = (0.06 + 0.82 * p) * (xray ? 0.3 : 1);
-      z.mat.emissiveIntensity = (0.04 + 0.45 * p + zf) * glowK;
-      z.edge.opacity = 0.16 + 0.6 * p + zf * 0.4;
-    });
-    zoneGlow.visible = zp > 0.02;
-    zoneGlow.material.opacity = (0.4 * zp + zf * 0.3) * glowK;
-    if (drift) zoneGroup.rotation.y = Math.sin(time * 0.45) * 0.12;
+    paintStack(zoneStack, zoneAt, "zone", T, drift, time, 0, 0.1);
   }
 
   function updateSmtp(T, time, drift) {
@@ -3877,38 +3667,18 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       plainWire.line.material.dashSize = 0.3 + Math.sin(time * 1.3) * 0.03;
       tlsWire.line.material.dashSize = 0.16 + Math.sin(time * 2.6) * 0.02;
     }
-    const pp = clamp01((T - (portsAt ?? 1e9)) / 0.7),
-      pf = focusId === "ports" ? 0.35 : 0;
-    portsNode.mat.opacity = (0.08 + 0.82 * pp) * (xray ? 0.3 : 1);
-    portsNode.mat.emissiveIntensity = (0.06 + 0.45 * pp + pf) * glowK;
-    portsNode.edge.opacity = 0.2 + 0.6 * pp + pf * 0.4;
-    portsNode.glow.visible = pp > 0.02;
-    portsNode.glow.material.opacity = (0.4 * pp + pf * 0.3) * glowK;
-    const lampAt = [bannerAt, portsAt, portsAt];
-    portsNode.lamps.forEach((m, i) => {
-      const on = clamp01((T - ((lampAt[i] ?? 1e9) + i * 0.25)) / 0.4);
-      m.emissiveIntensity = (0.08 + (i === 2 ? 0.35 : 1.15) * on) * glowK;
-    });
-    if (drift)
-      portsNode.mesh.position.y =
-        portsNode.baseY + Math.sin(time * 0.85) * 0.07;
+    paintPanel(portsNode, portsAt, "ports", T, drift, time, [
+      bannerAt,
+      portsAt,
+      portsAt,
+    ]);
     paintPlate(envNode, envAt, "env", T);
     const tlsP = paintPlate(tlsNode, tlsAt, "tls", T);
     if (tlsP > 0.9 && drift)
       tlsNode.glow.material.opacity +=
         (Math.sin(time * 1.8) * 0.5 + 0.5) * 0.14 * glowK;
     paintGate(relayNode, relayAt, "gate", T, drift, time);
-    const dp = clamp01((T - (rcptAt ?? 1e9)) / 0.8),
-      df = focusId === "dir" ? 0.3 : 0;
-    dirPlates.forEach((d, i) => {
-      const p = clamp01((T - ((rcptAt ?? 1e9) + i * 0.35)) / 0.6);
-      d.mat.opacity = (0.06 + 0.82 * p) * (xray ? 0.3 : 1);
-      d.mat.emissiveIntensity = (0.04 + 0.45 * p + df) * glowK;
-      d.edge.opacity = 0.16 + 0.6 * p + df * 0.4;
-    });
-    dirGlow.visible = dp > 0.02;
-    dirGlow.material.opacity = (0.4 * dp + df * 0.3) * glowK;
-    if (drift) dirGroup.rotation.y = Math.sin(time * 0.5) * 0.12;
+    paintStack(dirStack, rcptAt, "dir", T, drift, time, 0, 0.35);
   }
 
   function updateMail(T, time, drift) {
@@ -3920,20 +3690,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       mailPlain.line.material.dashSize = 0.3 + Math.sin(time * 1.3) * 0.03;
       mailTls.line.material.dashSize = 0.16 + Math.sin(time * 2.6) * 0.02;
     }
-    const pp = clamp01((T - (portsAt ?? 1e9)) / 0.7),
-      pf = focusId === "ports" ? 0.35 : 0;
-    mailPorts.mat.opacity = (0.08 + 0.82 * pp) * (xray ? 0.3 : 1);
-    mailPorts.mat.emissiveIntensity = (0.06 + 0.45 * pp + pf) * glowK;
-    mailPorts.edge.opacity = 0.2 + 0.6 * pp + pf * 0.4;
-    mailPorts.glow.visible = pp > 0.02;
-    mailPorts.glow.material.opacity = (0.4 * pp + pf * 0.3) * glowK;
-    mailPorts.lamps.forEach((m, i) => {
-      const on = clamp01((T - ((portsAt ?? 1e9) + i * 0.28)) / 0.4);
-      m.emissiveIntensity = (0.08 + 1.15 * on) * glowK;
-    });
-    if (drift)
-      mailPorts.mesh.position.y =
-        mailPorts.baseY + Math.sin(time * 0.85) * 0.07;
+    paintPanel(mailPorts, portsAt, "ports", T, drift, time, null, 0.28);
     const cp = paintPlate(capsNode, capsAt, "caps", T);
     capsNode.faceLocked.opacity = (0.08 + 0.92 * cp) * (1 - tp);
     capsNode.faceOpen.opacity = 0.95 * cp * tp;
@@ -3947,10 +3704,15 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
   }
 
   function updateSnmp(T, time, drift) {
-    const ap = agentAt === null ? 1 : clamp01((T - agentAt) / 0.8);
-    growLine(snmpWire, ap, 0.04, 0.34);
+    const ap = agentAt === null ? 1 : clamp01((T - agentAt) / 0.8),
+      qe = queryEnv(T);
+    snmpWire.line.material.opacity = (0.04 + 0.55 * Math.max(ap, qe)) * glowK;
+    snmpWire.line.geometry.setDrawRange(
+      0,
+      qe > 0.02 || ap > 0.1 ? snmpWire.N : 2,
+    );
     if (drift)
-      snmpWire.line.material.dashSize = 0.18 + Math.sin(time * 3.4) * 0.04;
+      snmpWire.line.material.dashSize = 0.18 + Math.sin(time * 3.6) * 0.04;
     paintGate(commGate, communityAt, "gate", T, drift, time);
     if (writeAt !== null) {
       const w = 1 - Math.min(1, Math.abs(T - writeAt) / 1.1);
@@ -3969,43 +3731,35 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     mibRoot.ring.material.opacity = (0.14 + 0.4 * rp) * glowK;
     if (drift) mibRoot.mesh.rotation.y += 0.0035;
     branchNodes.forEach((n) => {
-      const p = clamp01((T - n.at) / 0.7),
+      const p = clamp01((T - n.at) / 0.8),
         f = focusId === n.id ? 0.35 : 0;
       n.mat.opacity = (0.06 + 0.86 * p) * (xray ? 0.3 : 1);
       n.mat.emissiveIntensity = (0.05 + 0.5 * p + f) * glowK;
-      n.edge.opacity = 0.16 + 0.62 * p + f * 0.4;
+      n.edge.opacity = 0.16 + 0.64 * p + f * 0.4;
       n.glow.visible = p > 0.02;
       n.glow.material.opacity = (0.45 * p + f * 0.3) * glowK;
-      n.ring.material.opacity = (0.1 + 0.38 * p + f * 0.3) * glowK;
-      n.link.line.material.opacity = (0.05 + 0.55 * p) * glowK;
-      n.link.line.geometry.setDrawRange(
-        0,
-        Math.max(2, Math.round(2 + (n.link.N - 2) * p)),
-      );
+      n.ring.material.opacity = (0.1 + 0.4 * p + f * 0.3) * glowK;
+      growLine(n.link, p, 0.06, 0.55);
       if (drift) {
-        n.mesh.rotation.y += 0.006;
-        n.mesh.position.y = n.baseY + Math.sin(time * 0.95 + n.baseY) * 0.05;
+        n.mesh.rotation.y += 0.005;
+        n.mesh.position.y = n.baseY + Math.sin(time * 0.9 + n.baseY) * 0.06;
       }
     });
     const tp = clamp01((T - (trapAt ?? 1e9)) / 0.7),
       tf = focusId === "trap" ? 0.35 : 0;
-    trapNode.mat.opacity = (0.07 + 0.85 * tp) * (xray ? 0.3 : 1);
-    trapNode.mat.emissiveIntensity = (0.06 + 0.5 * tp + tf) * glowK;
-    trapNode.edge.opacity = 0.18 + 0.6 * tp + tf * 0.4;
+    trapNode.mat.opacity = (0.08 + 0.82 * tp) * (xray ? 0.3 : 1);
+    trapNode.mat.emissiveIntensity = (0.06 + 0.45 * tp + tf) * glowK;
+    trapNode.edge.opacity = 0.2 + 0.6 * tp + tf * 0.4;
     trapNode.glow.visible = tp > 0.02;
-    trapNode.glow.material.opacity =
-      (0.4 * tp +
-        tf * 0.3 +
-        (tp > 0.9 && drift ? (Math.sin(time * 1.7) * 0.5 + 0.5) * 0.14 : 0)) *
-      glowK;
+    trapNode.glow.material.opacity = (0.4 * tp + tf * 0.3) * glowK;
     if (drift) {
-      trapNode.mesh.rotation.z += 0.005;
-      trapNode.mesh.position.y = trapNode.baseY + Math.sin(time * 1.05) * 0.06;
+      trapNode.mesh.rotation.z += 0.006;
+      trapNode.mesh.position.y = trapNode.baseY + Math.sin(time * 1.1) * 0.07;
     }
   }
 
   function updateMySql(T, time, drift) {
-    /* TLS is required, so the wire re-colours when the session opens */
+    /* TLS is REQUIRED here, so the wire stays mint once the session opens */
     const gp = clamp01((T - (greetAt ?? 1e9)) / 0.8);
     const sp = sessionAt === null ? 0 : clamp01((T - sessionAt) / 0.9);
     growLine(myPlain, gp, 0.05, 0.45 * (1 - sp));
@@ -4016,29 +3770,14 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     }
     paintPlate(greetNode, greetAt, "greet", T);
     paintGate(myGate, authAt, "gate", T, drift, time);
-    /* the gate turns mint once the scoped session is admitted */
     if (sp > 0) {
       myGate.mat.emissiveIntensity += sp * 0.45 * glowK;
       myGate.glow.material.opacity += sp * 0.25 * glowK;
     }
-    paintStack(schemaStack, schemasAt, "schemas", T, drift, time, 0);
-    paintStack(tableStack, tablesAt, "tables", T, drift, time, 0);
-
-    const fp = clamp01((T - (fusesAt ?? 1e9)) / 0.7),
-      ff = focusId === "fuses" ? 0.35 : 0;
-    fuseNode.mat.opacity = (0.08 + 0.82 * fp) * (xray ? 0.3 : 1);
-    fuseNode.mat.emissiveIntensity = (0.06 + 0.45 * fp + ff) * glowK;
-    fuseNode.edge.opacity = 0.2 + 0.6 * fp + ff * 0.4;
-    fuseNode.glow.visible = fp > 0.02;
-    fuseNode.glow.material.opacity = (0.4 * fp + ff * 0.3) * glowK;
-    fuseNode.lamps.forEach((m, i) => {
-      const on = clamp01((T - ((fusesAt ?? 1e9) + i * 0.26)) / 0.4);
-      m.emissiveIntensity = (0.08 + 1.2 * on) * glowK;
-    });
-    if (drift)
-      fuseNode.mesh.position.y = fuseNode.baseY + Math.sin(time * 0.9) * 0.06;
-
-    /* the filesystem door and its bridge stay red and shut, always */
+    paintStack(schemaStack, schemasAt, "schemas", T, drift, time, 0, 0.2);
+    paintStack(tableStack, tablesAt, "tables", T, drift, time, 0, 0.2);
+    paintPanel(fuseNode, fusesAt, "fuses", T, drift, time, null, 0.26);
+    /* the filesystem door stays a red dashed ghost — never traversed */
     const xp = clamp01((T - (fsAt ?? 1e9)) / 0.8);
     fsNode.mat.opacity = (0.05 + 0.12 * xp) * (xray ? 0.3 : 1);
     fsNode.mat.emissiveIntensity = (0.04 + 0.16 * xp) * glowK;
@@ -4053,6 +3792,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       fileBridge.line.material.dashSize = 0.12 + Math.sin(time * 1.1) * 0.02;
   }
 
+  /* ---------- one render pass ---------- */
   const pktLabels = [];
   function render(T, time) {
     const drift = driftOn && !reduced;
@@ -4069,6 +3809,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
       paneMat.color.copy(paneBase);
     }
     tickKeys(time);
+
     if (sceneName === "tower") updateTower(T);
     if (sceneName === "domain") updateDomain(T, time, drift);
     if (sceneName === "cloud") updateCloud(T, time, drift);
@@ -4081,6 +3822,7 @@ function build3D(mount, labelsEl, events, { THREE, OrbitControls }, opts) {
     if (sceneName === "mail") updateMail(T, time, drift);
     if (sceneName === "snmp") updateSnmp(T, time, drift);
     if (sceneName === "mysql") updateMySql(T, time, drift);
+
     [
       "web",
       "ns",
@@ -4290,28 +4032,28 @@ function build2D(mount, labelsEl, events, opts) {
   const { scene: sceneName } = opts;
   const revealAt = opts.revealAt || [],
     leafAt = opts.leafAt || {},
-    rootAt = opts.rootAt ?? 0;
-  const assetAt = opts.assetAt || {},
-    cloudAt = opts.cloudAt ?? 0;
+    assetAt = opts.assetAt || {};
   const personAt = opts.personAt || {},
-    patternAt = opts.patternAt ?? 1e9,
+    shareAt = opts.shareAt || {},
+    exportAt = opts.exportAt || {};
+  const branchAt = opts.branchAt || {};
+  const rootAt = opts.rootAt ?? 1e9,
+    cloudAt = opts.cloudAt ?? 0,
     graphAt = opts.graphAt ?? 0;
-  const controlAt = opts.controlAt ?? 0,
-    dataWindows = opts.dataWindows || [];
+  const patternAt = opts.patternAt ?? 1e9,
+    controlAt = opts.controlAt ?? 0;
+  const dataWindows = opts.dataWindows || [],
+    queryWindows = opts.queryWindows || [];
+  const transferWindows = opts.transferWindows || [];
   const bannerAt = opts.bannerAt ?? 1e9,
     filesAt = opts.filesAt ?? 1e9;
-  const sessionAt = opts.sessionAt ?? 0,
-    shareAt = opts.shareAt || {},
-    permAt = opts.permAt || {};
-  const signAt = opts.signAt ?? 1e9,
+  const sessionAt = opts.sessionAt ?? 1e9,
+    signAt = opts.signAt ?? 1e9,
     domainAt = opts.domainAt ?? 1e9;
   const rpcAt = opts.rpcAt ?? 1e9,
-    exportAt = opts.exportAt || {},
     mountAt = opts.mountAt ?? 1e9;
   const uidAt = opts.uidAt ?? 1e9,
     squashAt = opts.squashAt ?? 1e9;
-  const queryWindows = opts.queryWindows || [],
-    transferWindows = opts.transferWindows || [];
   const verAt = opts.verAt ?? 1e9,
     gateAt = opts.gateAt ?? 1e9,
     zoneAt = opts.zoneAt ?? 1e9;
@@ -4325,15 +4067,15 @@ function build2D(mount, labelsEl, events, opts) {
   const ntlmAt = opts.ntlmAt ?? 1e9,
     capsAt = opts.capsAt ?? 1e9;
   const agentAt = opts.agentAt ?? 1e9,
-    communityAt = opts.communityAt ?? 1e9;
-  const branchAt = opts.branchAt || {},
+    communityAt = opts.communityAt ?? 1e9,
     trapAt = opts.trapAt ?? 1e9;
   const greetAt = opts.greetAt ?? 1e9,
-    authAt = opts.authAt ?? 1e9,
-    schemasAt = opts.schemasAt ?? 1e9;
-  const tablesAt = opts.tablesAt ?? 1e9,
-    fusesAt = opts.fusesAt ?? 1e9,
+    authAt = opts.authAt ?? 1e9;
+  const schemasAt = opts.schemasAt ?? 1e9,
+    tablesAt = opts.tablesAt ?? 1e9;
+  const fusesAt = opts.fusesAt ?? 1e9,
     fsAt = opts.fsAt ?? 1e9;
+
   const envOf = (wins) => (T) => {
     let e = 0;
     for (const [a, b] of wins)
@@ -4411,9 +4153,8 @@ function build2D(mount, labelsEl, events, opts) {
       g,
     );
     t.textContent = label;
-    nodes[id] = { g, r, t };
+    nodes[id] = { r, t };
     P[id] = [x, y];
-    return g;
   };
   const pentKeys = (x, y) => {
     for (let r = 0; r < 3; r++)
@@ -4428,6 +4169,15 @@ function build2D(mount, labelsEl, events, opts) {
           "fill-opacity": 0.45,
         });
   };
+  const wire = (d, color, w = 2, dash = "9 6") =>
+    el("path", {
+      d,
+      fill: "none",
+      stroke: hex(color),
+      "stroke-opacity": 0,
+      "stroke-width": w,
+      "stroke-dasharray": dash,
+    });
 
   let regionRect = null,
     ctrlPath = null,
@@ -4439,64 +4189,44 @@ function build2D(mount, labelsEl, events, opts) {
     plainPath = null,
     tlsPath = null,
     snmpPath = null;
-  let myPlainPath = null,
-    myTlsPath = null,
+  let myPlain = null,
+    myTls = null,
     bridgePath = null;
+
   if (sceneName === "mysql") {
     box("pent", 100, 440, 120, 74, "PENTESTER", C.cyan);
     pentKeys(100, 440);
     box("fw", 300, 440, 30, 120, "FIREWALL", C.amber);
     box("gate", 400, 330, 180, 56, "AUTH GATE", C.amber);
-    box("fuses", 430, 215, 210, 56, "FILE FUSES · all safe", C.mint);
-    box("db", 700, 440, 160, 110, "MYSQL · 3306", C.blue);
-    box("greet", 700, 275, 250, 56, "8.0.32 · salt", C.ice);
-    box("schemas", 480, 110, 180, 66, "SCHEMAS", C.cyan);
-    box("tables", 760, 110, 180, 66, "TABLES", C.violet);
+    box("fuses", 470, 225, 220, 54, "FILE FUSES · safe", C.mint);
+    box("db", 720, 440, 160, 110, "MYSQL · 3306", C.blue);
+    box("greet", 730, 290, 250, 56, "8.0.32 · salt", C.ice);
+    box("schemas", 520, 105, 190, 64, "SCHEMAS", C.cyan);
+    box("tables", 790, 105, 180, 64, "TABLES", C.violet);
     box("fs", 930, 330, 130, 100, "FILESYSTEM · SHUT", C.red, true);
-    myPlainPath = el("path", {
-      d: "M 160 425 Q 430 380 620 430",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "10 6",
-    });
-    myTlsPath = el("path", {
-      d: "M 160 425 Q 430 380 620 430",
-      fill: "none",
-      stroke: hex(C.mint),
-      "stroke-opacity": 0,
-      "stroke-width": 2.6,
-      "stroke-dasharray": "5 4",
-    });
-    bridgePath = el("path", {
-      d: "M 780 420 Q 870 380 880 340",
-      fill: "none",
-      stroke: hex(C.red),
-      "stroke-opacity": 0,
-      "stroke-width": 1.6,
-      "stroke-dasharray": "6 6",
-    });
+    myPlain = wire("M 160 425 Q 440 375 640 430", C.cyan, 2, "10 6");
+    myTls = wire("M 160 425 Q 440 375 640 430", C.mint, 2.6, "5 4");
+    bridgePath = wire("M 800 420 Q 880 380 880 340", C.red, 1.6, "6 6");
   } else if (sceneName === "snmp") {
     box("pent", 100, 440, 120, 74, "PENTESTER", C.cyan);
     pentKeys(100, 440);
-    box("trap", 250, 250, 150, 74, "TRAPS · 162", C.violet);
-    box("fw", 330, 440, 30, 120, "FIREWALL", C.amber);
-    box("gate", 420, 320, 180, 56, "community: public", C.amber);
-    box("agent", 700, 440, 160, 110, "AGENT · 161/udp", C.cyan);
-    box("root", 560, 250, 170, 54, "MIB ROOT", C.ice);
+    box("trap", 250, 220, 150, 70, "TRAPS · 162", C.violet);
+    box("fw", 380, 440, 30, 120, "FIREWALL", C.amber);
+    box("gate", 480, 300, 180, 58, "community: public", C.amber);
+    box("agent", 720, 440, 160, 110, "AGENT · 161/udp", C.cyan);
+    box("root", 720, 240, 160, 110, "MIB ROOT", C.ice);
     const bp = {
-      sys: [400, 120],
-      ifc: [530, 90],
-      ip: [660, 80],
-      tcp: [790, 110],
-      host: [910, 180],
+      sys: [520, 120],
+      ifc: [620, 90],
+      ip: [720, 80],
+      tcp: [820, 110],
+      host: [920, 160],
     };
     BRANCHES.forEach((B) => {
       const [x, y] = bp[B.id];
       el("line", {
-        x1: 560,
-        y1: 225,
+        x1: 720,
+        y1: 185,
         x2: x,
         y2: y + 22,
         stroke: hex(B.color),
@@ -4506,14 +4236,7 @@ function build2D(mount, labelsEl, events, opts) {
       });
       box(B.id, x, y, 120, 44, B.short, B.color);
     });
-    snmpPath = el("path", {
-      d: "M 160 425 Q 430 375 620 430",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "6 5",
-    });
+    snmpPath = wire("M 160 425 Q 440 375 640 430", C.cyan, 2, "6 5");
   } else if (sceneName === "mail") {
     box("pent", 100, 430, 120, 74, "PENTESTER", C.cyan);
     pentKeys(100, 430);
@@ -4524,22 +4247,8 @@ function build2D(mount, labelsEl, events, opts) {
     box("caps", 700, 265, 260, 58, "LOGINDISABLED", C.mint);
     box("store", 910, 265, 150, 110, "SERVER STORE", C.violet);
     box("ntlm", 760, 80, 280, 54, "ACME · MX01 · acme.local", C.orange);
-    plainPath = el("path", {
-      d: "M 160 415 Q 430 360 625 420",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "10 6",
-    });
-    tlsPath = el("path", {
-      d: "M 160 415 Q 430 360 625 420",
-      fill: "none",
-      stroke: hex(C.mint),
-      "stroke-opacity": 0,
-      "stroke-width": 2.6,
-      "stroke-dasharray": "5 4",
-    });
+    plainPath = wire("M 160 415 Q 430 360 625 420", C.cyan, 2, "10 6");
+    tlsPath = wire("M 160 415 Q 430 360 625 420", C.mint, 2.6, "5 4");
   } else if (sceneName === "smtp") {
     box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
     pentKeys(110, 420);
@@ -4550,22 +4259,8 @@ function build2D(mount, labelsEl, events, opts) {
     box("env", 700, 250, 250, 58, "MAIL FROM · RCPT TO", C.orange);
     box("dir", 910, 250, 150, 110, "RECIPIENTS", C.violet);
     box("tls", 740, 80, 270, 54, "STARTTLS · TLSv1.3", C.mint);
-    plainPath = el("path", {
-      d: "M 175 405 Q 440 350 625 410",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "10 6",
-    });
-    tlsPath = el("path", {
-      d: "M 175 405 Q 440 350 625 410",
-      fill: "none",
-      stroke: hex(C.mint),
-      "stroke-opacity": 0,
-      "stroke-width": 2.6,
-      "stroke-dasharray": "5 4",
-    });
+    plainPath = wire("M 175 405 Q 440 350 625 410", C.cyan, 2, "10 6");
+    tlsPath = wire("M 175 405 Q 440 350 625 410", C.mint, 2.6, "5 4");
   } else if (sceneName === "dns") {
     box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
     pentKeys(110, 420);
@@ -4574,22 +4269,8 @@ function build2D(mount, labelsEl, events, opts) {
     box("ns", 700, 420, 150, 110, "DNS · 53", C.cyan);
     box("ver", 700, 240, 240, 56, "9.16.1-Ubuntu", C.ice);
     box("zone", 910, 240, 150, 110, "ZONE FILE", C.mint);
-    udpPath = el("path", {
-      d: "M 175 405 Q 440 350 625 410",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "7 5",
-    });
-    tcpPath = el("path", {
-      d: "M 175 390 Q 440 190 625 395",
-      fill: "none",
-      stroke: hex(C.violet),
-      "stroke-opacity": 0,
-      "stroke-width": 2.4,
-      "stroke-dasharray": "12 7",
-    });
+    udpPath = wire("M 175 405 Q 440 350 625 410", C.cyan, 2, "7 5");
+    tcpPath = wire("M 175 390 Q 440 190 625 395", C.violet, 2.4, "12 7");
   } else if (sceneName === "nfs") {
     box("pent", 110, 420, 130, 80, "PENTESTER", C.cyan);
     pentKeys(110, 420);
@@ -4600,15 +4281,8 @@ function build2D(mount, labelsEl, events, opts) {
     box("share", 560, 220, 160, 66, "/srv/share", C.mint);
     box("backup", 750, 220, 160, 66, "/srv/backup", C.amber);
     box("home", 920, 220, 140, 66, "/home", C.orange);
-    box("squash", 740, 80, 260, 54, "root_squash ?", C.orange);
-    mountPath = el("path", {
-      d: "M 175 405 Q 420 330 500 250",
-      fill: "none",
-      stroke: hex(C.mint),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "9 6",
-    });
+    box("squash", 740, 80, 260, 54, "root_squash", C.mint);
+    mountPath = wire("M 175 405 Q 420 330 500 250", C.mint);
     ["share", "backup", "home"].forEach((id) =>
       el("line", {
         x1: 700,
@@ -4632,14 +4306,7 @@ function build2D(mount, labelsEl, events, opts) {
     box("finance", 740, 180, 150, 70, "FINANCE", C.red);
     box("ipc", 910, 180, 130, 70, "IPC$", C.violet);
     box("domain", 740, 70, 250, 50, "ACME · Win Srv 2019", C.ice);
-    sessionPath = el("path", {
-      d: "M 175 395 Q 440 340 630 400",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "9 6",
-    });
+    sessionPath = wire("M 175 395 Q 440 340 630 400", C.cyan);
     ["public", "finance", "ipc"].forEach((id) =>
       el("line", {
         x1: 700,
@@ -4660,22 +4327,8 @@ function build2D(mount, labelsEl, events, opts) {
     box("data", 720, 250, 140, 54, "passive port", C.violet);
     box("banner", 720, 120, 240, 54, "220 vsFTPd 3.0.3", C.mint);
     box("files", 920, 250, 120, 90, "DIRECTORY", C.violet);
-    ctrlPath = el("path", {
-      d: "M 185 385 Q 450 330 650 390",
-      fill: "none",
-      stroke: hex(C.cyan),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "9 6",
-    });
-    dataPath = el("path", {
-      d: "M 185 370 Q 450 180 650 250",
-      fill: "none",
-      stroke: hex(C.violet),
-      "stroke-opacity": 0,
-      "stroke-width": 2,
-      "stroke-dasharray": "9 6",
-    });
+    ctrlPath = wire("M 185 385 Q 450 330 650 390", C.cyan);
+    dataPath = wire("M 185 370 Q 450 180 650 250", C.violet);
   } else if (sceneName === "staff") {
     regionRect = el("rect", {
       x: 430,
@@ -4870,6 +4523,16 @@ function build2D(mount, labelsEl, events, opts) {
       labelsOn && p > 0.35 ? 0.35 + 0.6 * p : 0,
     );
   };
+  const ghostFade = (id, p, cap = 0.3) => {
+    if (!nodes[id]) return;
+    nodes[id].r.setAttribute("fill-opacity", 0.05 + cap * p);
+    nodes[id].r.setAttribute("stroke-opacity", 0.16 + 0.3 * p);
+    nodes[id].t.setAttribute(
+      "opacity",
+      labelsOn && p > 0.35 ? 0.5 + 0.4 * p : 0,
+    );
+  };
+
   function render(T) {
     if (sceneName === "tower")
       LAYERS.forEach((L, i) =>
@@ -4947,7 +4610,11 @@ function build2D(mount, labelsEl, events, opts) {
     if (sceneName === "nfs") {
       fade("rpc", clamp01((T - rpcAt) / 0.7));
       fade("uid", clamp01((T - uidAt) / 0.7));
-      fade("squash", clamp01((T - squashAt) / 0.7));
+      const sp = clamp01((T - squashAt) / 0.7);
+      fade("squash", sp);
+      if (labelsOn && nodes.squash)
+        nodes.squash.t.textContent =
+          sp > 0.5 ? "no_root_squash ?" : "root_squash";
       mountPath.setAttribute(
         "stroke-opacity",
         (0.04 + 0.5 * clamp01((T - mountAt) / 0.9)) * glowK,
@@ -5000,48 +4667,48 @@ function build2D(mount, labelsEl, events, opts) {
       fade("store", clamp01((T - storeAt) / 0.8));
       fade("local", clamp01((T - localAt) / 0.8));
       fade("ntlm", clamp01((T - ntlmAt) / 0.7));
-      if (labelsOn)
+      if (labelsOn && nodes.caps)
         nodes.caps.t.textContent =
           tp > 0.5 ? "AUTH=PLAIN after TLS" : "LOGINDISABLED";
     }
     if (sceneName === "snmp") {
       snmpPath.setAttribute(
         "stroke-opacity",
-        (0.04 + 0.34 * clamp01((T - agentAt) / 0.8)) * glowK,
+        (0.04 + 0.5 * Math.max(clamp01((T - agentAt) / 0.8), queryEnv(T))) *
+          glowK,
       );
       fade("gate", clamp01((T - communityAt) / 0.7));
       fade("root", clamp01((T - rootAt) / 0.8));
       fade("trap", clamp01((T - trapAt) / 0.7));
       BRANCHES.forEach((B) => {
-        const p = clamp01((T - (branchAt[B.id] ?? 1e9)) / 0.7);
+        const p = clamp01((T - (branchAt[B.id] ?? 1e9)) / 0.8);
         fade(B.id, p);
         svg
           .querySelector(".twig-" + B.id)
-          ?.setAttribute("stroke-opacity", 0.05 + 0.55 * p);
+          ?.setAttribute("stroke-opacity", 0.06 + 0.55 * p);
       });
     }
     if (sceneName === "mysql") {
       const gp = clamp01((T - greetAt) / 0.8),
         sp = clamp01((T - sessionAt) / 0.9);
-      myPlainPath.setAttribute(
+      myPlain.setAttribute(
         "stroke-opacity",
         (0.05 + 0.45 * gp * (1 - sp)) * glowK,
       );
-      myTlsPath.setAttribute("stroke-opacity", 0.58 * sp * glowK);
+      myTls.setAttribute("stroke-opacity", 0.58 * sp * glowK);
       fade("greet", clamp01((T - greetAt) / 0.7));
       fade("gate", clamp01((T - authAt) / 0.7));
       fade("schemas", clamp01((T - schemasAt) / 0.8));
       fade("tables", clamp01((T - tablesAt) / 0.8));
       fade("fuses", clamp01((T - fusesAt) / 0.7));
       const xp = clamp01((T - fsAt) / 0.8);
-      nodes.fs.r.setAttribute("fill-opacity", 0.05 + 0.12 * xp);
-      nodes.fs.r.setAttribute("stroke-opacity", 0.16 + 0.3 * xp);
-      nodes.fs.t.setAttribute(
-        "opacity",
-        labelsOn && xp > 0.35 ? 0.5 + 0.4 * xp : 0,
-      );
+      ghostFade("fs", xp, 0.14);
       bridgePath.setAttribute("stroke-opacity", (0.03 + 0.15 * xp) * glowK);
+      if (labelsOn && nodes.gate)
+        nodes.gate.t.textContent =
+          sp > 0.5 ? "AUTH GATE · TLS session" : "AUTH GATE";
     }
+
     for (const v of visuals) {
       const ev = v.ev;
       if (ev.k === "packet" && v.path) {
@@ -5079,6 +4746,7 @@ function build2D(mount, labelsEl, events, opts) {
       }
     }
   }
+
   let raf = 0,
     last = performance.now();
   return {
