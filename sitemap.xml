@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://trace-explainer.app/</loc><lastmod>2026-12-10</lastmod><priority>1.0</priority></url>
-  <url><loc>https://trace-explainer.app/pages/enumeration-methodology.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/domain-information.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/cloud-resources.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/staff.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/ftp.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/smb.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/nfs.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/dns.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/smtp.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/imap-pop3.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/snmp.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
-  <url><loc>https://trace-explainer.app/pages/mysql.html</loc><lastmod>2026-12-10</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/</loc><lastmod>2026-12-11</lastmod><priority>1.0</priority></url>
+  <url><loc>https://trace-explainer.app/pages/enumeration-methodology.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/domain-information.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/cloud-resources.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/staff.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/ftp.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/smb.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/nfs.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/dns.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/smtp.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/imap-pop3.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/snmp.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/mysql.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
+  <url><loc>https://trace-explainer.app/pages/mssql.html</loc><lastmod>2026-12-11</lastmod><priority>0.9</priority></url>
 </urlset>
