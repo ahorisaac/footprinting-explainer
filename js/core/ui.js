@@ -55,7 +55,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 143 = IMAP, 110 = POP3.",
+    "A numbered door where a service listens. 161 = SNMP, 143 = IMAP.",
   ],
   firewall: [
     "Firewall",
@@ -171,8 +171,8 @@ const GLOSSARY = {
   ],
   norecurse: ["+norecurse", "Answer only from your own data or cache."],
   brute: [
-    "Brute-force subdomain search",
-    "Trying a wordlist of names. Effective, and very loud.",
+    "Brute-force search",
+    "Trying a wordlist of names or strings. Effective, and very loud.",
   ],
 
   /* --- SMTP --- */
@@ -187,10 +187,6 @@ const GLOSSARY = {
   mta: [
     "MTA — Mail Transfer Agent",
     "The server that moves mail between domains.",
-  ],
-  mua: [
-    "MUA — Mail User Agent",
-    "Your mail client. It submits mail rather than delivering it.",
   ],
   submission: [
     "Submission (port 587)",
@@ -240,10 +236,6 @@ const GLOSSARY = {
   ],
   code220: ["220", "Service ready. The banner arrives with it."],
   code250: ["250", 'Requested action completed. "Yes" in most SMTP answers.'],
-  code252: [
-    "252",
-    "Cannot verify the user, but will accept the message. A soft yes.",
-  ],
   code354: [
     "354",
     "Start mail input. The server wants the body — we never send one.",
@@ -275,10 +267,7 @@ const GLOSSARY = {
     "IMAP — Internet Message Access Protocol",
     "Reads mail while it stays on the server. Port 143, or 993 with TLS.",
   ],
-  imaps: [
-    "IMAPS (port 993)",
-    "IMAP inside implicit TLS. Encryption starts before any greeting.",
-  ],
+  imaps: ["IMAPS (port 993)", "IMAP inside implicit TLS."],
   pop3: [
     "POP3 — Post Office Protocol version 3",
     "Downloads mail to one device, usually removing it from the server. Port 110, or 995 with TLS.",
@@ -294,19 +283,10 @@ const GLOSSARY = {
     "LOGINDISABLED",
     "An IMAP capability meaning: no login accepted until you start TLS. A good control.",
   ],
-  imap4rev1: ["IMAP4rev1", "The IMAP protocol revision most servers speak."],
-  tagged: [
-    "Tagged command",
-    "IMAP commands carry a label like a1, and the reply carries the same label.",
-  ],
-  untagged: [
-    "Untagged reply",
-    "An IMAP line starting with * — data or status, not tied to one command.",
-  ],
   stls: ["STLS", "The POP3 version of STARTTLS."],
   sasl: [
     "SASL — Simple Authentication and Security Layer",
-    "A framework of login mechanisms: PLAIN, LOGIN, GSSAPI, OAUTHBEARER.",
+    "A framework of login mechanisms: PLAIN, LOGIN, GSSAPI.",
   ],
   uidl: [
     "UIDL — Unique ID Listing",
@@ -314,7 +294,7 @@ const GLOSSARY = {
   ],
   retr: [
     "RETR — Retrieve",
-    "POP3 command that downloads a whole message. Reading mail needs its own authorization.",
+    "POP3 command that downloads a whole message. Content, not enumeration.",
   ],
   dele: [
     "DELE — Delete",
@@ -328,22 +308,9 @@ const GLOSSARY = {
     "TOP",
     "POP3 command returning headers plus N body lines. Still content.",
   ],
-  selectcmd: ["SELECT", "IMAP command that opens a folder for reading."],
   fetchcmd: [
     "FETCH",
     "IMAP command that pulls message data. Content, not enumeration.",
-  ],
-  namespace: [
-    "NAMESPACE",
-    "IMAP capability describing folder prefixes and hierarchy.",
-  ],
-  idlecmd: [
-    "IDLE",
-    "IMAP capability letting the server push new-mail notices.",
-  ],
-  mailstore: [
-    "Mail store",
-    "Where the server keeps messages: mbox files or Maildir folders.",
   ],
   ntlm: [
     "NTLM — NT LAN Manager",
@@ -351,7 +318,82 @@ const GLOSSARY = {
   ],
   san: [
     "SAN — Subject Alternative Name",
-    "The list of names a TLS certificate is valid for. Often includes internal hosts.",
+    "The list of names a TLS certificate is valid for.",
+  ],
+
+  /* --- SNMP --- */
+  snmp: [
+    "SNMP — Simple Network Management Protocol",
+    "Asks network devices about themselves. UDP 161; traps go to UDP 162.",
+  ],
+  mib: [
+    "MIB — Management Information Base",
+    "The tree of everything a device will answer about. Read it like a filesystem of facts.",
+  ],
+  oid: [
+    "OID — Object Identifier",
+    "A dotted address inside that tree, like 1.3.6.1.2.1.1.1.0 for the system description.",
+  ],
+  agent: [
+    "Agent",
+    "The SNMP service running on the device being asked. It listens on UDP 161.",
+  ],
+  manager: [
+    "Manager",
+    "The system that collects SNMP answers and receives traps on UDP 162.",
+  ],
+  community: [
+    "Community string",
+    "A shared word acting as the password in SNMPv1 and v2c. Sent in cleartext.",
+  ],
+  v2c: [
+    "SNMPv2c",
+    "The common version. Fast and feature-rich, but the community string travels unencrypted.",
+  ],
+  v3: [
+    "SNMPv3",
+    "Adds real users, authentication and encryption. The version you want on a production network.",
+  ],
+  authpriv: [
+    "authPriv",
+    "SNMPv3 security level: authenticate the user AND encrypt the payload.",
+  ],
+  getnext: [
+    "GETNEXT",
+    "The SNMP request that asks for the next OID. Repeating it is how a walk descends the tree.",
+  ],
+  snmpwalk: [
+    "snmpwalk",
+    "Repeats GETNEXT to read a whole branch of the MIB. Hundreds of small queries.",
+  ],
+  snmpset: [
+    "snmpset",
+    "The SNMP write command. It changes device state — never part of enumeration.",
+  ],
+  trap: [
+    "Trap",
+    "An unsolicited alert the agent sends to the manager on UDP 162. No question asked.",
+  ],
+  onesixtyone: [
+    "onesixtyone",
+    "A fast community-string brute forcer. Tries a wordlist against UDP 161.",
+  ],
+  braa: ["braa", "A bulk SNMP walker that queries many OIDs or hosts at once."],
+  sysdescr: [
+    "sysDescr",
+    "OID 1.3.6.1.2.1.1.1 — the device description. Often OS, kernel and hardware in one line.",
+  ],
+  hrswrun: [
+    "hrSWRunName",
+    "OID 1.3.6.1.2.1.25.4.2.1.2 — the names of running processes.",
+  ],
+  ipadent: [
+    "ipAdEntAddr",
+    "OID 1.3.6.1.2.1.4.20.1.1 — every IP address bound to the device, including internal ones.",
+  ],
+  tcpconn: [
+    "tcpConnLocalPort",
+    "OID 1.3.6.1.2.1.6.13.1.3 — listening TCP ports, including ones a firewall hides.",
   ],
 
   /* --- cloud & people --- */
