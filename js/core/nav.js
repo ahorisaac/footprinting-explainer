@@ -40,7 +40,7 @@ const NAV = [
       { label: "MySQL", href: "pages/mysql.html" },
       { label: "MSSQL", href: "pages/mssql.html" },
       { label: "Oracle TNS", href: "pages/oracle-tns.html" },
-      { label: "IPMI" },
+      { label: "IPMI", href: "pages/ipmi.html" },
     ],
   },
   {
