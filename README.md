@@ -1,6 +1,6 @@
 # TRACE — Footprinting Explainer
 
-Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Domain Information** · **04 Cloud Resources** · **05 Staff** · **06 FTP** · **07 SMB** · **08 NFS** · **09 DNS** · **10 SMTP** · **11 IMAP / POP3** · **12 SNMP** · **13 MySQL**.
+Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Domain Information** · **04 Cloud Resources** · **05 Staff** · **06 FTP** · **07 SMB** · **08 NFS** · **09 DNS** · **10 SMTP** · **11 IMAP / POP3** · **12 SNMP** · **13 MySQL** · **14 MSSQL**.
 
 ## Run
 
@@ -8,7 +8,7 @@ Live: **01 Enumeration Principles** · **02 Enumeration Methodology** · **03 Do
 
 ## Language rule
 
-Every abbreviation **expands first, then explains**: `SQL — Structured Query Language. …`.
+Every abbreviation **expands first, then explains**: `TDS — Tabular Data Stream. …`.
 Page titles and jargon section headings are hoverable (`.term[data-term]`), and each lesson prints
 the expansion in plain text under the H1 so meaning never depends on hover alone.
 
@@ -19,20 +19,20 @@ the expansion in plain text under the H1 so meaning never depends on hover alone
 - **Scene settings** live in a pinned panel opened by the topbar _Scene_ button. Stays open until dismissed.
 - Compact deck: transport, time, speed, Labels · Trails · Drift · Orbit, High/Eco.
 
-## Scenes
+## Stage architecture
 
-`edge` · `tower` · `domain` · `cloud` · `staff` · `ftp` · `smb` · `nfs` · `dns` · `smtp` · `mail` · `snmp` · `mysql`
-(a version greeting, an auth gate that refuses the empty password then admits a scoped TLS session,
-schema and table stacks, three capability fuses, and a filesystem bridge that stays visibly shut).
+`js/core/stage.js` holds scenes 01–13. From lesson 14 onward each lesson ships a **dedicated scene
+module** with the identical API (`startLoop`, `setGlow`, `setFocus`, `snapshot`, …), so adding a
+lesson never risks the existing ones. `js/core/stage-mssql.js` is the first of these.
 
-## Add a lesson
+## MSSQL scene
 
-1. Copy `pages/mysql.html` → `pages/<slug>.html`.
-2. Add `css/<slug>.css` + `js/lessons/<slug>.js`.
-3. Give the item an `href` in `js/core/nav.js`. Sidebar, progress and pager update themselves.
+A UDP 1434 Browser switchboard that answers with named instances, a TDS session wire that is
+encrypted **only during login** and reverts to cleartext afterwards, an NTLM disclosure plate,
+a database stack, a ghosted linked server that is never traversed, and three danger switches.
 
 ## Ethics
 
 Simulated traffic only · documentation IPs 203.0.113.x.
-Lesson 13 reads schemas, column shapes and row counts. It selects no customer row, reads no password hash,
-writes no file, and runs no brute force.
+Lesson 14 reads metadata. It never enables `xp_cmdshell`, never traverses a linked server,
+never captures a hash, and selects no customer row.
