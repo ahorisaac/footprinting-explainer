@@ -26,6 +26,7 @@ const COL = {
   orange: 0xff8a3d,
   red: 0xff5470,
   ice: 0xe9f4ff,
+  dim: 0x6b87a6,
 };
 
 const GREET_AT = 11.2;
@@ -531,8 +532,8 @@ const EVENTS = [
 
   {
     k: "packet",
-    t0: 54.2,
-    t1: 55.4,
+    t0: 55.0,
+    t1: 56.0,
     from: "pent",
     to: "schemas",
     color: COL.amber,
@@ -541,20 +542,20 @@ const EVENTS = [
   },
   {
     k: "packet",
-    t0: 55.8,
-    t1: 56.8,
+    t0: 56.2,
+    t1: 57.0,
     from: "schemas",
     to: "pent",
     color: COL.orange,
     label: "3 accounts · plugins",
     snd: "reply",
   },
-  { k: "pulse", t0: 56.8, at: "schemas", color: COL.orange, snd: "bad" },
+  { k: "pulse", t0: 57.0, at: "schemas", color: COL.orange, snd: "bad" },
 
   {
     k: "packet",
-    t0: 64.0,
-    t1: 65.2,
+    t0: 64.6,
+    t1: 65.6,
     from: "pent",
     to: "fuses",
     color: COL.cyan,
@@ -563,7 +564,7 @@ const EVENTS = [
   },
   {
     k: "packet",
-    t0: 65.6,
+    t0: 65.9,
     t1: 66.6,
     from: "fuses",
     to: "pent",
@@ -591,6 +592,7 @@ const fmt = (s) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const nf = (n) => (typeof n === "number" ? n.toLocaleString("en-US") : n);
 
+/* ---------- mission log ---------- */
 const feedEl = $("feed");
 STEPS.forEach((s, i) => {
   const li = document.createElement("li");
@@ -604,20 +606,20 @@ STEPS.forEach((s, i) => {
 });
 const feedLis = [...feedEl.children];
 
-/* build the collapsible schema browser once */
+/* ---------- collapsible schema browser ---------- */
 const browserBody = $("browser-body");
 const userToggled = new Set();
 const schemaEls = SCHEMAS.map((s) => {
-  const color = "#" + s.color.toString(16).padStart(6, "0");
+  const color = "#" + (s.color ?? COL.dim).toString(16).padStart(6, "0");
   const sec = document.createElement("section");
   sec.className = "schema";
   sec.style.setProperty("--bc", color);
   sec.innerHTML = `
     <button type="button" class="sc-head" aria-expanded="false">
       <svg class="icon sc-chev"><use href="#i-chev-r"/></svg>
-      <span class="sc-name">${s.id}</span>
-      <span class="sc-kind ${s.kind}">${s.kind}</span>
-      <span class="sc-count">${s.tables.length ? "0 / " + s.tables.length : "no tables listed"}</span>
+      <span class="sc-name">••••••••</span>
+      <span class="sc-kind">—</span>
+      <span class="sc-count">—</span>
     </button>
     <div class="sc-body"><div class="sc-inner"></div></div>`;
   const inner = sec.querySelector(".sc-inner");
@@ -628,7 +630,7 @@ const schemaEls = SCHEMAS.map((s) => {
     btn.dataset.search = (s.id + " " + t.n).toLowerCase();
     btn.dataset.tip = "Jump to this table";
     btn.innerHTML =
-      `<span class="tb-n">${t.n}</span><span class="tb-c"></span>` +
+      `<span class="tb-n">${t.n}</span><span class="tb-c">—</span>` +
       `<span class="tb-tag">${t.rows === "meta" ? "catalogue" : "≈ rows"}</span>`;
     btn.addEventListener("click", () => {
       seek(Math.max(0, t.at - 2));
@@ -658,8 +660,10 @@ const schemaEls = SCHEMAS.map((s) => {
     sec,
     head,
     rows,
-    count: sec.querySelector(".sc-count"),
     meta: s,
+    name: sec.querySelector(".sc-name"),
+    kind: sec.querySelector(".sc-kind"),
+    count: sec.querySelector(".sc-count"),
   };
 });
 const browserEmpty = document.createElement("p");
@@ -668,7 +672,7 @@ browserEmpty.textContent =
   "No schemas listed yet — press play to open the session.";
 browserBody.appendChild(browserEmpty);
 
-/* column shape rows */
+/* ---------- column shape rows ---------- */
 const shapeBody = $("shape-body");
 COLUMNS.forEach((c) => {
   const row = document.createElement("div");
@@ -678,7 +682,7 @@ COLUMNS.forEach((c) => {
 });
 const colRows = [...shapeBody.children];
 
-/* account rows */
+/* ---------- account rows ---------- */
 const acctBody = $("acct-body");
 ACCOUNTS.forEach((a) => {
   const row = document.createElement("button");
@@ -695,17 +699,18 @@ ACCOUNTS.forEach((a) => {
 });
 const acctRows = [...acctBody.children];
 
+/* ---------- schema filter ---------- */
 let browserQuery = "";
 function filterBrowser() {
   let any = false;
   schemaEls.forEach((s) => {
-    let hits = 0;
     if (!s.meta.tables.length) {
       const ok = !browserQuery || s.id.toLowerCase().includes(browserQuery);
       s.sec.hidden = !ok;
       if (ok) any = true;
       return;
     }
+    let hits = 0;
     s.rows.forEach((row) => {
       const ok = !browserQuery || row.dataset.search.includes(browserQuery);
       row.hidden = !ok;
@@ -880,6 +885,13 @@ function syncDom(T, force = false) {
   schemaEls.forEach((s) => {
     const found = T >= s.meta.at;
     s.sec.classList.toggle("found", found);
+
+    const nameTxt = found ? s.id : "••••••••";
+    if (s.name.textContent !== nameTxt) s.name.textContent = nameTxt;
+    const kindTxt = found ? s.meta.kind : "—";
+    if (s.kind.textContent !== kindTxt) s.kind.textContent = kindTxt;
+    s.kind.className = "sc-kind" + (found ? " " + s.meta.kind : "");
+
     if (
       found &&
       !userToggled.has(s.id) &&
@@ -893,6 +905,7 @@ function syncDom(T, force = false) {
       s.sec.classList.remove("open");
       s.head.setAttribute("aria-expanded", "false");
     }
+
     let n = 0;
     s.meta.tables.forEach((t, k) => {
       const on = T >= t.at;
@@ -911,12 +924,17 @@ function syncDom(T, force = false) {
         : "—";
       if (cell.textContent !== txt) cell.textContent = txt;
     });
-    if (s.meta.tables.length) {
-      const ct = `${n} / ${s.meta.tables.length}`;
-      if (s.count.textContent !== ct) s.count.textContent = ct;
-    }
+    const ct = !found
+      ? "—"
+      : s.meta.tables.length
+        ? `${n} / ${s.meta.tables.length}`
+        : "not enumerated";
+    if (s.count.textContent !== ct) s.count.textContent = ct;
   });
   browserEmpty.hidden = tables > 0 || !!browserQuery || T >= SCHEMAS_AT;
+  if (!browserQuery)
+    browserEmpty.textContent =
+      "No schemas listed yet — press play to open the session.";
   if (tables !== lastTables) {
     lastTables = tables;
     tableCount.textContent = `${tables} / ${ALL_TABLES.length} tables`;
@@ -929,4 +947,334 @@ function syncDom(T, force = false) {
     if (on) cols++;
     row.classList.toggle("on", on);
   });
+  if (cols !== lastCols) {
+    lastCols = cols;
+    colCount.textContent = `${cols} / ${COLUMNS.length} columns`;
+  }
+
+  /* capability fuses */
+  fuseCards.forEach((card, k) => {
+    const f = FUSES[k],
+      on = T >= f.at;
+    card.classList.toggle("found", on);
+    const v = card.querySelector(".fu-verdict"),
+      val = card.querySelector(".fu-val"),
+      n = card.querySelector(".fu-note");
+    const vt = on ? f.verdict : "—";
+    if (v.textContent !== vt) v.textContent = vt;
+    const valt = on ? f.val : "—";
+    if (val.textContent !== valt) val.textContent = valt;
+    if (n.dataset.locked === undefined) n.dataset.locked = n.textContent;
+    const nt = on ? f.note : n.dataset.locked;
+    if (n.textContent !== nt) n.textContent = nt;
+  });
+
+  /* accounts */
+  let accts = 0;
+  acctRows.forEach((row, k) => {
+    const on = T >= ACCOUNTS[k].at;
+    if (on) accts++;
+    row.classList.toggle("on", on);
+    row.classList.toggle("now", on && T - ACCOUNTS[k].at < 1.8);
+  });
+  if (accts !== lastAccts) {
+    lastAccts = accts;
+    acctCount.textContent = `${accts} / ${ACCOUNTS.length} rows`;
+  }
+
+  reportCards.forEach((card, k) =>
+    card.classList.toggle("found", T >= REPORTS[k].at),
+  );
+
+  if (i !== state.stepIdx || force) {
+    const prev = state.stepIdx;
+    state.stepIdx = i;
+    stepChip.textContent = `${String(i + 1).padStart(2, "0")}/${String(STEPS.length).padStart(2, "0")}`;
+    stepTitle.textContent = s.title;
+    pentMeter.className = "meter ex-" + s.pent.ex;
+    pentLevel.textContent = LEVELS[s.pent.ex];
+    pentWhy.textContent = s.pent.why;
+    actorTarget.className = "actor st-" + s.target.st;
+    tState.textContent = s.target.state;
+    tText.textContent = s.target.text;
+    tLog.textContent = "log: " + s.target.log;
+    stage?.setFocus(s.focus);
+    if (prev !== -1 && prev !== i) {
+      bump(actorPent);
+      bump(actorTarget);
+      if (state.playing) audio.play("tick");
+    }
+    feedLis.forEach((li, k) => {
+      li.classList.toggle("now", k === i);
+      li.classList.toggle("done", k < i);
+    });
+    const li = feedLis[i];
+    feedEl.scrollTo({
+      top: li.offsetTop - feedEl.clientHeight / 2 + li.clientHeight / 2,
+      behavior: REDUCED ? "auto" : "smooth",
+    });
+    studyCards.forEach((c, k) =>
+      c.classList.toggle(
+        "lit",
+        T >= STEPS[Math.min(k + 1, STEPS.length - 1)].start,
+      ),
+    );
+    ruleBanner.classList.toggle("lit", i === STEPS.length - 1);
+  }
+  terminal.render(T, s);
+  anatomy.render(T);
+  stage?.setTyping(terminal.typing(T));
 }
+
+function tick(dt) {
+  if (state.playing) {
+    state.T += dt * state.speed;
+    if (state.T >= DURATION) {
+      state.T = DURATION;
+      state.playing = false;
+      state.ended = true;
+      audio.ambience(false);
+      paintPlay();
+    }
+    for (const ev of EVENTS)
+      if (ev.snd && state.lastT < ev.t0 && ev.t0 <= state.T) audio.play(ev.snd);
+    state.lastT = state.T;
+  }
+  syncDom(state.T);
+  return state.T;
+}
+
+/* ---------- transport ---------- */
+playBtn.addEventListener("click", () => {
+  state.playing ? pause() : play();
+  audio.play("click");
+});
+$("btn-stop").addEventListener("click", () => {
+  stop();
+  audio.play("click");
+});
+$("btn-next").addEventListener("click", () => {
+  const i = stepAt(state.T);
+  seek(i < STEPS.length - 1 ? STEPS[i + 1].start + 0.001 : DURATION);
+  audio.play("click");
+});
+$("btn-prev").addEventListener("click", () => {
+  const i = stepAt(state.T);
+  seek(
+    state.T - STEPS[i].start > 1.5
+      ? STEPS[i].start + 0.001
+      : STEPS[Math.max(0, i - 1)].start + 0.001,
+  );
+  audio.play("click");
+});
+scrubber.addEventListener("pointerdown", () => (state.scrubbing = true));
+addEventListener("pointerup", () => (state.scrubbing = false));
+scrubber.addEventListener("input", () => {
+  seek(parseFloat(scrubber.value));
+  scrubber.style.setProperty("--fill", (state.T / DURATION) * 100 + "%");
+});
+speedSel.addEventListener("change", () => {
+  state.speed = parseFloat(speedSel.value);
+  savePrefs();
+});
+
+function bindSwitch(btn, apply, def) {
+  const key = btn.id.replace("sw-", "");
+  const init = prefs[key] ?? def;
+  btn.setAttribute("aria-checked", init);
+  apply(init);
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-checked") !== "true";
+    btn.setAttribute("aria-checked", on);
+    apply(on);
+    savePrefs();
+    audio.play("click");
+  });
+}
+bindSwitch(swLabels, (b) => stage?.setLabels(b), true);
+bindSwitch(swTrails, (b) => stage?.setTrails(b), true);
+bindSwitch(swDrift, (b) => stage?.setDrift(b), true);
+bindSwitch(swOrbit, (b) => stage?.setOrbit(b), false);
+
+function setQuality(q) {
+  qHigh.classList.toggle("on", q === "high");
+  qEco.classList.toggle("on", q === "eco");
+  qHigh.setAttribute("aria-pressed", q === "high");
+  qEco.setAttribute("aria-pressed", q === "eco");
+  stage?.setQuality(q);
+  savePrefs();
+}
+qHigh.addEventListener("click", () => {
+  setQuality("high");
+  audio.play("click");
+});
+qEco.addEventListener("click", () => {
+  setQuality("eco");
+  audio.play("click");
+});
+$("cam-reset").addEventListener("click", () => {
+  stage?.resetCamera();
+  toast(stage?.mode === "2d" ? "View reset (2D mode)." : "Camera reset.");
+  audio.play("click");
+});
+
+/* ---------- copy the schema map as evidence ---------- */
+$("browser-copy").addEventListener("click", async () => {
+  const seenSchemas = SCHEMAS.filter((s) => state.T >= s.at);
+  if (!seenSchemas.length) {
+    toast("No schemas listed yet — press play to open the session.");
+    return;
+  }
+  const lines = ["-- Schema map · 203.0.113.70 (simulated, authorized test)"];
+  seenSchemas.forEach((s) => {
+    lines.push(`SCHEMA ${s.id}  [${s.kind}]`);
+    s.tables.forEach((t) => {
+      if (state.T >= t.at) {
+        const val =
+          t.rows === "meta" ? "catalogue view" : `≈ ${t.rows} rows (estimate)`;
+        lines.push(`  ${s.id}.${t.n}  ${val}`);
+      }
+    });
+    if (!s.tables.length)
+      lines.push("  -- instrumentation only, not enumerated");
+  });
+  lines.push(
+    "-- Metadata only. No SELECT * run, no rows read, no hashes selected.",
+  );
+  try {
+    await navigator.clipboard.writeText(lines.join("\n") + "\n");
+    toast(
+      `${seenSchemas.length} schema${seenSchemas.length === 1 ? "" : "s"} copied as a map.`,
+    );
+    audio.play("good");
+  } catch {
+    toast("Clipboard blocked by the browser.");
+  }
+});
+
+/* ---------- report drafts ---------- */
+reportCards.forEach((card, k) => {
+  card.querySelector(".rp-copy").addEventListener("click", async () => {
+    if (state.T < REPORTS[k].at) {
+      toast("That finding has not been discovered yet — play or seek to it.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(REPORTS[k].text);
+      toast("Finding copied — paste it into your report.");
+      audio.play("good");
+    } catch {
+      toast("Clipboard blocked by the browser.");
+    }
+  });
+});
+
+/* ---------- checkpoint ---------- */
+let score = 0,
+  answered = 0;
+const scoreEl = $("quiz-score");
+document.querySelectorAll(".q").forEach((q) => {
+  const correct = q.dataset.correct;
+  q.querySelectorAll("[data-opt]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      if (q.dataset.done) return;
+      q.dataset.done = "1";
+      answered++;
+      const good = btn.dataset.opt === correct;
+      q.querySelectorAll("[data-opt]").forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.opt === correct) b.classList.add("good");
+      });
+      if (!good) btn.classList.add("bad");
+      else score++;
+      q.querySelector(".q-why").hidden = false;
+      scoreEl.textContent = `${score} / 2`;
+      audio.play(good ? "good" : "bad");
+      if (answered === 2)
+        toast(
+          score === 2
+            ? "Checkpoint cleared — the shape, never the rows. ✔"
+            : "Re-read the field notes and reset the checkpoint.",
+        );
+    }),
+  );
+});
+$("quiz-reset").addEventListener("click", () => {
+  score = 0;
+  answered = 0;
+  scoreEl.textContent = "0 / 2";
+  document.querySelectorAll(".q").forEach((q) => {
+    delete q.dataset.done;
+    q.querySelector(".q-why").hidden = true;
+    q.querySelectorAll("[data-opt]").forEach((b) => {
+      b.disabled = false;
+      b.classList.remove("good", "bad");
+    });
+  });
+  audio.play("click");
+});
+document.querySelectorAll(".actor-art").forEach((a) =>
+  a.addEventListener("click", () => {
+    bump(a.closest(".actor"));
+    audio.play("click");
+  }),
+);
+
+/* ---------- keyboard ---------- */
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input,select,textarea,button,a")) return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    state.playing ? pause() : play();
+  }
+  if (e.key === "ArrowRight") $("btn-next").click();
+  if (e.key === "ArrowLeft") $("btn-prev").click();
+  if (e.key.toLowerCase() === "t") terminal.toggle();
+  if (e.key.toLowerCase() === "m") $("sound-toggle").click();
+  if (e.key.toLowerCase() === "f") $("fs-toggle").click();
+});
+
+let wasPlaying = false;
+initTour({
+  onOpen() {
+    wasPlaying = state.playing;
+    pause();
+  },
+  onClose() {
+    if (wasPlaying) play();
+  },
+});
+
+/* ---------- stage ---------- */
+(async () => {
+  stage = await createStage($("viewport"), $("stage-labels"), EVENTS, {
+    scene: "mysql",
+    reducedMotion: REDUCED,
+    greetAt: GREET_AT,
+    authAt: AUTH_AT,
+    sessionAt: SESSION_AT,
+    schemasAt: SCHEMAS_AT,
+    tablesAt: TABLES_AT,
+    fusesAt: FUSES_AT,
+    fsAt: FS_AT,
+  });
+  $("vp-mode").textContent =
+    stage.mode === "3d"
+      ? "LIVE BLUEPRINT · DATABASE"
+      : "2D FALLBACK · WEBGL UNAVAILABLE";
+  stage.setLabels(swLabels.getAttribute("aria-checked") === "true");
+  stage.setTrails(swTrails.getAttribute("aria-checked") === "true");
+  stage.setDrift(swDrift.getAttribute("aria-checked") === "true");
+  stage.setOrbit(swOrbit.getAttribute("aria-checked") === "true");
+  stage.setQuality(qEco.classList.contains("on") ? "eco" : "high");
+  stage.setFocus(STEPS[stepAt(state.T)].focus);
+  lab.attach(stage);
+  stage.startLoop(tick);
+  addEventListener("pagehide", () => stage.dispose(), { once: true });
+})();
+
+/* Idle on load: the scene breathes, the timeline waits for the learner. */
+filterBrowser();
+syncDom(0, true);
+paintPlay();
+initReveal();
