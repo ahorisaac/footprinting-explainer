@@ -58,7 +58,7 @@ const GLOSSARY = {
   ],
   port: [
     "Port",
-    "A numbered door where a service listens. 3306 = MySQL, 161 = SNMP.",
+    "A numbered door where a service listens. 1433 = MSSQL, 3306 = MySQL.",
   ],
   firewall: [
     "Firewall",
@@ -79,7 +79,15 @@ const GLOSSARY = {
   cleartext: ["Cleartext", "Unencrypted. Readable by anyone on the path."],
   tls: [
     "TLS — Transport Layer Security",
-    "The encryption layer behind HTTPS, IMAPS and MySQL sessions.",
+    "The encryption layer behind HTTPS, IMAPS and TDS.",
+  ],
+  ntlm: [
+    "NTLM — NT LAN Manager",
+    "A Windows authentication scheme. Its challenge blob leaks host and domain names.",
+  ],
+  san: [
+    "SAN — Subject Alternative Name",
+    "The list of names a TLS certificate is valid for.",
   ],
 
   /* --- DNS --- */
@@ -178,7 +186,7 @@ const GLOSSARY = {
     "Trying a wordlist of names or passwords. Loud, and needs written scope.",
   ],
 
-  /* --- SMTP --- */
+  /* --- mail --- */
   smtp: [
     "SMTP — Simple Mail Transfer Protocol",
     "How mail servers hand messages to each other. Port 25.",
@@ -236,43 +244,14 @@ const GLOSSARY = {
     "swaks — Swiss Army Knife for SMTP",
     "A scriptable SMTP client. --quit-after stops at a chosen stage.",
   ],
-  code220: ["220", "Service ready. The banner arrives with it."],
-  code250: ["250", 'Requested action completed. "Yes" in most SMTP answers.'],
-  code354: [
-    "354",
-    "Start mail input. The server wants the body — we never send one.",
-  ],
-  code502: ["502", "Command not implemented."],
-  code550: [
-    "550",
-    'Mailbox unavailable. "User unknown" means that address does not exist.',
-  ],
-  code554: [
-    "554",
-    'Transaction failed. "Relay access denied" is a working control.',
-  ],
-  spf: [
-    "SPF — Sender Policy Framework",
-    "A TXT list of servers allowed to send mail as this domain.",
-  ],
-  dkim: [
-    "DKIM — DomainKeys Identified Mail",
-    "A signature proving the domain authorised the message.",
-  ],
-  dmarc: [
-    "DMARC — Domain-based Message Authentication, Reporting and Conformance",
-    "A TXT policy at _dmarc.<domain>.",
-  ],
-
-  /* --- IMAP / POP3 --- */
   imap: [
     "IMAP — Internet Message Access Protocol",
-    "Reads mail while it stays on the server. Port 143, or 993 with TLS.",
+    "Reads mail while it stays on the server. Port 1433? No — 143, or 993 with TLS.",
   ],
   imaps: ["IMAPS (port 993)", "IMAP inside implicit TLS."],
   pop3: [
     "POP3 — Post Office Protocol version 3",
-    "Downloads mail to one device, usually removing it from the server. Port 110, or 995.",
+    "Downloads mail to one device, usually removing it from the server. Port 110.",
   ],
   pop3s: ["POP3S (port 995)", "POP3 inside implicit TLS."],
   dovecot: ["Dovecot", "A common open-source IMAP and POP3 server."],
@@ -302,13 +281,32 @@ const GLOSSARY = {
     "STAT",
     "POP3 command returning message count and total size — metadata only.",
   ],
-  ntlm: [
-    "NTLM — NT LAN Manager",
-    "A Windows authentication scheme. Its negotiate blob leaks host and domain names.",
+  code220: ["220", "Service ready. The banner arrives with it."],
+  code250: ["250", 'Requested action completed. "Yes" in most SMTP answers.'],
+  code354: [
+    "354",
+    "Start mail input. The server wants the body — we never send one.",
   ],
-  san: [
-    "SAN — Subject Alternative Name",
-    "The list of names a TLS certificate is valid for.",
+  code502: ["502", "Command not implemented."],
+  code550: [
+    "550",
+    'Mailbox unavailable. "User unknown" means that address does not exist.',
+  ],
+  code554: [
+    "554",
+    'Transaction failed. "Relay access denied" is a working control.',
+  ],
+  spf: [
+    "SPF — Sender Policy Framework",
+    "A TXT list of servers allowed to send mail as this domain.",
+  ],
+  dkim: [
+    "DKIM — DomainKeys Identified Mail",
+    "A signature proving the domain authorised the message.",
+  ],
+  dmarc: [
+    "DMARC — Domain-based Message Authentication, Reporting and Conformance",
+    "A TXT policy at _dmarc.<domain>.",
   ],
 
   /* --- SNMP --- */
@@ -328,6 +326,10 @@ const GLOSSARY = {
   community: [
     "Community string",
     "A shared word acting as the password in SNMPv1 and v2c. Sent in cleartext.",
+  ],
+  v2c: [
+    "SNMPv2c",
+    "The common version. The community string travels unencrypted.",
   ],
   v3: ["SNMPv3", "Adds real users, authentication and encryption."],
   authpriv: [
@@ -352,6 +354,8 @@ const GLOSSARY = {
   ],
   onesixtyone: ["onesixtyone", "A fast community-string brute forcer."],
   sysdescr: ["sysDescr", "OID 1.3.6.1.2.1.1.1 — the device description."],
+  iftable: ["ifTable", "OID 1.3.6.1.2.1.2.2 — the interface table."],
+  iproute: ["ipRouteTable", "OID 1.3.6.1.2.1.4.21 — the routing table."],
   hrswrun: [
     "hrSWRunName",
     "OID 1.3.6.1.2.1.25.4.2.1.2 — names of running processes.",
@@ -365,14 +369,14 @@ const GLOSSARY = {
     "OID 1.3.6.1.2.1.6.13.1.3 — listening TCP ports, including hidden ones.",
   ],
 
-  /* --- MySQL / databases --- */
+  /* --- MySQL --- */
   mysql: [
     "MySQL",
     "An open-source relational database. Port 3306. MariaDB is a compatible fork.",
   ],
   mariadb: [
     "MariaDB",
-    "A community fork of MySQL. Speaks the same protocol and mostly the same SQL.",
+    "A community fork of MySQL. Same protocol, mostly the same SQL.",
   ],
   sql: [
     "SQL — Structured Query Language",
@@ -382,141 +386,203 @@ const GLOSSARY = {
     "Schema",
     'A named container of tables. MySQL treats "schema" and "database" as the same thing.',
   ],
-  table: [
-    "Table",
-    "Rows and columns of one kind of record, like customers or orders.",
-  ],
+  table: ["Table", "Rows and columns of one kind of record."],
   row: ["Row", "One record. Reading rows is collection, not enumeration."],
   column: [
     "Column",
     "One field and its type. The shape of the data, not the data.",
   ],
-  query: ["Query", "One SQL question sent to the server."],
   informationschema: [
     "information_schema",
-    "A built-in schema describing every other schema, table and column. Metadata only.",
+    "A built-in schema describing every other schema, table and column.",
   ],
   mysqlschema: [
     "mysql schema",
-    "The system schema holding accounts, grants and server settings. Highly sensitive.",
+    "The system schema holding accounts, grants and server settings.",
   ],
-  perfschema: [
-    "performance_schema",
-    "Built-in instrumentation: waits, statements and resource use.",
-  ],
-  sysschema: ["sys", "A friendlier read-only view over performance_schema."],
   handshake: [
     "Handshake greeting",
-    "The first packet MySQL sends: protocol version, server version and a random salt.",
+    "The first packet MySQL sends: version and a random salt.",
   ],
   salt: [
     "Salt",
-    "Random bytes in the greeting used to scramble the password so it never crosses in cleartext.",
+    "Random bytes used to scramble a password so it never crosses in cleartext.",
   ],
-  authplugin: [
-    "Authentication plugin",
-    "How MySQL checks a password. caching_sha2_password is the MySQL 8 default.",
-  ],
-  cachingsha2: [
-    "caching_sha2_password",
-    "MySQL 8 default. SHA-2 based, and requires TLS or RSA for the first exchange.",
-  ],
+  authplugin: ["Authentication plugin", "How the server checks a password."],
+  cachingsha2: ["caching_sha2_password", "MySQL 8 default. SHA-2 based."],
   nativepassword: [
     "mysql_native_password",
-    "The older SHA-1 plugin. Legacy, and weaker — worth reporting when still in use.",
+    "The older SHA-1 plugin. Legacy and weaker.",
   ],
   emptypassword: [
     "Empty password",
-    "An account that authenticates with no password at all. Critical when it is root.",
+    "An account that authenticates with no password at all.",
   ],
-  grant: [
-    "GRANT",
-    "A permission assigned to an account, like SELECT on one schema.",
-  ],
-  privilege: [
-    "Privilege",
-    "What an account is allowed to do. FILE, SUPER and GRANT OPTION are the dangerous ones.",
-  ],
+  grant: ["GRANT", "A permission assigned to an account."],
+  privilege: ["Privilege", "What an account is allowed to do."],
   filepriv: [
     "FILE privilege",
-    "Lets an account read and write server-side files. Should never be granted to an app or test user.",
+    "Lets an account read and write server-side files.",
   ],
   securefilepriv: [
     "secure_file_priv",
-    "A directory limit for LOAD_FILE and INTO OUTFILE. Empty means unrestricted — dangerous.",
+    "A directory limit for LOAD_FILE and INTO OUTFILE. Empty means unrestricted.",
   ],
   localinfile: [
     "local_infile",
-    "When ON, the client can be asked to upload local files. A known data-exfiltration path.",
+    "When ON, the client can be asked to upload local files.",
   ],
   loadfile: [
     "LOAD_FILE()",
-    "Reads a file from the server filesystem into a query result. Needs FILE and a permitted path.",
+    "Reads a file from the server filesystem into a query result.",
   ],
   intooutfile: [
     "INTO OUTFILE",
-    "Writes query results to a file on the server. A classic webshell path — never enumeration.",
+    "Writes query results to a file on the server.",
   ],
   udf: [
     "UDF — User-Defined Function",
-    "Custom native code loaded into the server. A known privilege-escalation route.",
+    "Custom native code loaded into the server.",
   ],
-  datadir: [
-    "datadir",
-    "Where MySQL keeps its files on disk. Disclosing it maps the server filesystem.",
-  ],
+  datadir: ["datadir", "Where the database keeps its files on disk."],
   sslmode: [
     "--ssl-mode=REQUIRED",
     "Forces the client to refuse an unencrypted MySQL connection.",
   ],
   rowcount: [
     "table_rows",
-    "An approximate row count from information_schema. A number, not the records.",
+    "An approximate row count. A number, not the records.",
   ],
   describe: ["DESCRIBE", "Lists a table\u2019s columns and types. Shape only."],
   dba: [
     "DBA — Database Administrator",
-    "The person who owns the database. Findings go to them, not into your loot folder.",
+    "The person who owns the database. Findings go to them.",
   ],
 
-  /* --- cloud & people --- */
-  s3: ["S3 — Simple Storage Service", "Amazon\u2019s object storage."],
-  bucket: ["Bucket", "A named storage container in the cloud."],
-  saas: [
-    "SaaS — Software as a Service",
-    "Software the company rents instead of runs.",
+  /* --- MSSQL --- */
+  mssql: [
+    "MSSQL — Microsoft SQL Server",
+    "Microsoft\u2019s relational database. Default instance on TCP 1433.",
   ],
-  tenant: ["Tenant", "The company\u2019s own slice of a SaaS platform."],
-  provider: [
-    "Cloud provider",
-    "The company running the platform. Never your target.",
+  tsql: [
+    "T-SQL — Transact-SQL",
+    "Microsoft\u2019s dialect of SQL, with stored procedures and system views.",
   ],
-  listing: [
-    "Listing",
-    "The index of names. A readable listing is a finding on its own.",
+  tds: [
+    "TDS — Tabular Data Stream",
+    "The wire protocol SQL Server speaks. Pre-login, login, then queries.",
   ],
-  dangling: ["Dangling record", "DNS pointing at something deprovisioned."],
-  takeover: [
-    "Subdomain takeover",
-    "A name points at a cloud resource nobody owns.",
+  prelogin: [
+    "Pre-login packet",
+    "The first TDS exchange. It reveals version and whether encryption is offered.",
   ],
-  harvester: [
-    "theHarvester",
-    "Collects names, emails and hosts from public search sources.",
+  sqlbrowser: [
+    "SQL Server Browser",
+    "A helper service on UDP 1434 that tells clients which port each named instance uses.",
   ],
-  commit: ["Commit", "One saved change in a repository."],
-  convention: [
-    "Naming convention",
-    "The house style for addresses. A pattern, not a proof.",
+  instance: [
+    "Instance",
+    "One installed copy of SQL Server. A host can run several side by side.",
   ],
-  handle: ["Handle", "A public username. Record the handle and the role."],
-  breach: [
-    "Breach exposure",
-    "A past incident where accounts appeared in leaked data.",
+  namedinstance: [
+    "Named instance",
+    "An instance with its own name, like SQL01\\ACME_BI. It gets a dynamic TCP port.",
   ],
-  dump: [
-    "Password dump",
-    "A stolen credential collection. Downloading one can be a crime.",
+  defaultinstance: [
+    "Default instance",
+    "The unnamed instance, addressed as host alone. It normally listens on TCP 1433.",
+  ],
+  dac: [
+    "DAC — Dedicated Admin Connection",
+    "A reserved admin channel, usually on TCP 1434, for rescuing a hung server.",
+  ],
+  sa: [
+    "sa — system administrator",
+    "The built-in SQL superuser. An empty or weak sa password is critical.",
+  ],
+  mixedmode: [
+    "Mixed Mode authentication",
+    "Accepts both Windows accounts and SQL logins. Widens the attack surface.",
+  ],
+  windowsauth: [
+    "Windows Authentication",
+    "Uses Kerberos or NTLM. No SQL password crosses the wire.",
+  ],
+  sqlauth: [
+    "SQL Authentication",
+    "A username and password stored inside SQL Server.",
+  ],
+  forceencryption: [
+    "Force Encryption",
+    "A server setting. Off by default, so only the login packet is protected.",
+  ],
+  loginpacket: [
+    "Login packet",
+    "The one TDS message SQL Server encrypts by default. Everything after it is cleartext.",
+  ],
+  principal: [
+    "Server principal",
+    "Any login SQL Server knows: SQL logins, Windows users, groups, certificates.",
+  ],
+  sysadmin: [
+    "sysadmin",
+    "The highest server role. Members can do anything, including enable xp_cmdshell.",
+  ],
+  publicrole: [
+    "public role",
+    "The role every login belongs to. Its permissions are the true floor of access.",
+  ],
+  impersonate: [
+    "IMPERSONATE",
+    "A permission letting one login act as another. A privilege-escalation path.",
+  ],
+  linkedserver: [
+    "Linked server",
+    "A saved connection to another database host. A ready-made lateral movement map.",
+  ],
+  xpcmdshell: [
+    "xp_cmdshell",
+    "A stored procedure that runs operating-system commands. Disabled by default; enabling it is exploitation.",
+  ],
+  oleautomation: [
+    "Ole Automation Procedures",
+    "Lets T-SQL drive COM objects. Another code-execution path, off by default.",
+  ],
+  clrenabled: [
+    "clr enabled",
+    "Allows .NET assemblies inside the database. Off by default.",
+  ],
+  sp_linkedservers: [
+    "sp_linkedservers",
+    "A stored procedure listing every linked server. Read-only enumeration.",
+  ],
+  sysdatabases: [
+    "sys.databases",
+    "A system view listing every database on the instance.",
+  ],
+  systables: [
+    "sys.tables",
+    "A system view listing tables inside the current database.",
+  ],
+  sysprincipals: [
+    "sys.server_principals",
+    "A system view listing every server-level login.",
+  ],
+  sysconfigurations: [
+    "sys.configurations",
+    "A system view of server switches and their current values.",
+  ],
+  sqlcmd: [
+    "sqlcmd",
+    "Microsoft\u2019s command-line SQL client. -S server, -U user, -Q query, -N encrypt.",
+  ],
+  impacket: [
+    "Impacket",
+    "A Python toolkit of protocol clients, including mssqlclient for SQL Server.",
+  ],
+  srvrole: [
+    "IS_SRVROLEMEMBER",
+    "A T-SQL function that answers whether the current login holds a server role.",
   ],
 
   /* --- file services --- */
@@ -579,12 +645,47 @@ const GLOSSARY = {
     "no_root_squash",
     "Lets a connecting root stay root on the share.",
   ],
-  readonly: [
-    "Read-only access",
-    "Permission to look, never to change. The right default for enumeration.",
-  ],
+  readonly: ["Read-only access", "Permission to look, never to change."],
 
-  /* --- directory & tooling --- */
+  /* --- cloud, people, tooling --- */
+  s3: ["S3 — Simple Storage Service", "Amazon\u2019s object storage."],
+  bucket: ["Bucket", "A named storage container in the cloud."],
+  saas: [
+    "SaaS — Software as a Service",
+    "Software the company rents instead of runs.",
+  ],
+  tenant: ["Tenant", "The company\u2019s own slice of a SaaS platform."],
+  provider: [
+    "Cloud provider",
+    "The company running the platform. Never your target.",
+  ],
+  listing: [
+    "Listing",
+    "The index of names. A readable listing is a finding on its own.",
+  ],
+  dangling: ["Dangling record", "DNS pointing at something deprovisioned."],
+  takeover: [
+    "Subdomain takeover",
+    "A name points at a cloud resource nobody owns.",
+  ],
+  harvester: [
+    "theHarvester",
+    "Collects names, emails and hosts from public search sources.",
+  ],
+  commit: ["Commit", "One saved change in a repository."],
+  convention: [
+    "Naming convention",
+    "The house style for addresses. A pattern, not a proof.",
+  ],
+  handle: ["Handle", "A public username. Record the handle and the role."],
+  breach: [
+    "Breach exposure",
+    "A past incident where accounts appeared in leaked data.",
+  ],
+  dump: [
+    "Password dump",
+    "A stolen credential collection. Downloading one can be a crime.",
+  ],
   ad: ["AD — Active Directory", "Windows domain services."],
   dc: [
     "DC — Domain Controller",
@@ -596,10 +697,7 @@ const GLOSSARY = {
   ],
   nmap: ["nmap — Network Mapper", "The classic port scanner."],
   sudo: ["sudo — substitute user do", "Run one command as another user."],
-  root: [
-    "root",
-    "The all-powerful account. On a database it owns every schema.",
-  ],
+  root: ["root", "The all-powerful Unix account. UID 0."],
   kernel: ["Kernel", "The core of the OS."],
   eol: ["EOL — End Of Life", "Software the maker stopped patching."],
   leastpriv: ["Least privilege", "Give each account only what it needs."],
